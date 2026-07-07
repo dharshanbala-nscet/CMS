@@ -29,44 +29,29 @@ const NAV_CONFIG = {
   faculty: [
     { label: "Dashboard", icon: LayoutDashboard, path: "/faculty" },
     { label: "Profile", icon: User, path: "/faculty/profile" },
-    { label: "Timetable", icon: Calendar, path: "/faculty/timetable" },
-    { label: "Attendance", icon: CheckSquare, path: "/faculty/attendance" },
-    { label: "Academics", icon: GraduationCap, path: "/faculty/academics" },
-    { label: "Assessments", icon: ClipboardList, path: "/faculty/assessments" },
-    { label: "Counseling", icon: HeartHandshake, path: "/faculty/counseling" },
-    { label: "Change Password", icon: KeyRound, path: "/faculty/change-password" },
     { label: "Announcement", icon: Megaphone, path: "/faculty/announcement" },
-    { label: "Reports", icon: BarChart3, path: "/faculty/reports" },
-    { label: "Timetable Mgmt", icon: Calendar, path: "/faculty/timetable-mgmt" },
-    { label: "Class Incharge", icon: UserCog, path: "/faculty/class-incharge" },
-    { label: "Leave Management", icon: FileText, path: "/faculty/leave-management" }
+    { label: "Reports", icon: BarChart3, path: "/faculty/reports" }
   ],
   admin: [
     { label: "Dashboard", icon: LayoutDashboard, path: "/admin" },
+    { label: "Profile", icon: User, path: "/admin/profile" },
     { label: "Student & Fee Master", icon: FileSpreadsheet, path: "/admin/master-sheet" },
-    { label: "Students", icon: Users, path: "/admin/students" },
-    { label: "Faculty", icon: UserCog, path: "/admin/faculty" },
     { label: "Departments", icon: Building2, path: "/admin/departments" },
-    { label: "Attendance", icon: CheckSquare, path: "/admin/attendance" },
-    { label: "Exams & Results", icon: ClipboardList, path: "/admin/exams-results" },
     { label: "Fees", icon: CreditCard, path: "/admin/fees" },
-    { label: "Library", icon: BookOpen, path: "/admin/library" },
-    { label: "Timetable", icon: Calendar, path: "/admin/timetable" },
     { label: "Notices", icon: Megaphone, path: "/admin/notices" },
-    { label: "Reports", icon: BarChart3, path: "/admin/reports" },
-    { label: "Change Password", icon: KeyRound, path: "/admin/change-password" }
+    { label: "Reports", icon: BarChart3, path: "/admin/reports" }
   ],
   student: [
-    { label: "Dashboard", icon: LayoutDashboard, path: "/student" },
     { label: "Profile", icon: User, path: "/student/profile" },
-    { label: "Timetable", icon: Calendar, path: "/student/timetable" },
-    { label: "Attendance", icon: CheckSquare, path: "/student/attendance" },
-    { label: "Academics", icon: GraduationCap, path: "/student/academics" },
-    { label: "Assessments", icon: ClipboardList, path: "/student/assessments" },
     { label: "Fees", icon: CreditCard, path: "/student/fees" },
-    { label: "Library", icon: BookOpen, path: "/student/library" },
-    { label: "Announcement", icon: Megaphone, path: "/student/announcement" },
-    { label: "Change Password", icon: KeyRound, path: "/student/change-password" }
+    { label: "Announcement", icon: Megaphone, path: "/student/announcement" }
+  ],
+  principal: [
+    { label: "Dashboard", icon: LayoutDashboard, path: "/principal" },
+    { label: "Profile", icon: User, path: "/principal/profile" },
+    { label: "Departments", icon: Building2, path: "/principal/departments" },
+    { label: "Student Info", icon: Users, path: "/principal/students" },
+    { label: "Reports", icon: BarChart3, path: "/principal/reports" }
   ]
 };
 
@@ -104,6 +89,8 @@ export const DashboardLayout = ({ children, pageTitle, subTitle }) => {
       {/* Sidebar */}
       <aside className="w-[280px] bg-gradient-to-b from-brand-maroon to-brand-darkMaroon text-white flex flex-col shrink-0 relative shadow-2xl border-r border-brand-darkMaroon/50">
         
+
+
         {/* Sidebar Header: User Info Card */}
         <div className="p-6 border-b border-white/10 flex flex-col gap-3 shrink-0">
           <div className="flex items-center gap-3">

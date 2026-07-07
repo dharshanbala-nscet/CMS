@@ -6,8 +6,8 @@
   --color-brand-gold: #C9A24B;
   --color-brand-bgNeutral: #FAFAFA;
 
-  --font-serif: "Times New Roman", Times, Georgia, serif;
-  --font-sans: "Times New Roman", Times, Georgia, serif;
+  --font-serif: "Times New Roman", Times, serif;
+  --font-sans: "Times New Roman", Times, serif;
   
   --animate-shake: shake 0.5s ease-in-out;
   --animate-fadeIn: fadeIn 0.4s ease-out;
@@ -38,6 +38,10 @@
   &::-webkit-scrollbar-thumb:hover {
     background: rgba(122, 30, 30, 0.35);
   }
+}
+
+html {
+  font-size: 105%; /* Increases all rem-based sizes slightly */
 }
 
 body {

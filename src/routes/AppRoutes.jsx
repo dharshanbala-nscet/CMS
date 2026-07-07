@@ -4,6 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import { LoginPage } from "../pages/LoginPage";
 import { DashboardPage } from "../pages/DashboardPage";
 import { PlaceholderPage } from "../pages/PlaceholderPage";
+import { FacultyProfilePage } from "../pages/FacultyProfilePage";
 import { DashboardLayout } from "../layouts/DashboardLayout";
 import { StudentMasterPage } from "../pages/StudentMasterPage";
 import { AttendancePage } from "../pages/AttendancePage";
@@ -11,6 +12,14 @@ import { TimetablePage } from "../pages/TimetablePage";
 import { ExamsResultsPage } from "../pages/ExamsResultsPage";
 import { FeesPage } from "../pages/FeesPage";
 import { AcademicsPage } from "../pages/AcademicsPage";
+import { StudentProfilePage } from "../pages/StudentProfilePage";
+import { AnnouncementsPage } from "../pages/AnnouncementsPage";
+import { DepartmentsPage } from "../pages/DepartmentsPage";
+import { ReportsPage } from "../pages/ReportsPage";
+import { PrincipalDashboardPage } from "../pages/PrincipalDashboardPage";
+import { StudentsDirectoryPage } from "../pages/StudentsDirectoryPage";
+import { AdminProfilePage } from "../pages/AdminProfilePage";
+import { PrincipalProfilePage } from "../pages/PrincipalProfilePage";
 
 // Protected Route wrapper component
 const ProtectedRoute = ({ allowedRoles }) => {
@@ -65,6 +74,7 @@ export const AppRoutes = () => {
                   </DashboardLayout>
                 }
               />
+              
               <Route
                 path="profile"
                 element={
@@ -72,73 +82,7 @@ export const AppRoutes = () => {
                     pageTitle="Faculty Profile"
                     subTitle="View and edit your personal details"
                   >
-                    <PlaceholderPage />
-                  </DashboardLayout>
-                }
-              />
-              <Route
-                path="timetable"
-                element={
-                  <DashboardLayout
-                    pageTitle="Class Timetable"
-                    subTitle="Your weekly academic schedule"
-                  >
-                    <TimetablePage />
-                  </DashboardLayout>
-                }
-              />
-              <Route
-                path="attendance"
-                element={
-                  <DashboardLayout
-                    pageTitle="Attendance Management"
-                    subTitle="Mark and track student attendance"
-                  >
-                    <AttendancePage />
-                  </DashboardLayout>
-                }
-              />
-              <Route
-                path="academics"
-                element={
-                  <DashboardLayout
-                    pageTitle="Academic Portfolio"
-                    subTitle="Courses, syllabus, and lesson plans"
-                  >
-                    <PlaceholderPage />
-                  </DashboardLayout>
-                }
-              />
-              <Route
-                path="assessments"
-                element={
-                  <DashboardLayout
-                    pageTitle="Assessments & Exams"
-                    subTitle="Grade sheets, assignments, and test schedules"
-                  >
-                    <ExamsResultsPage />
-                  </DashboardLayout>
-                }
-              />
-              <Route
-                path="counseling"
-                element={
-                  <DashboardLayout
-                    pageTitle="Student Counseling"
-                    subTitle="Advisory records and counseling slots"
-                  >
-                    <PlaceholderPage />
-                  </DashboardLayout>
-                }
-              />
-              <Route
-                path="change-password"
-                element={
-                  <DashboardLayout
-                    pageTitle="Security Settings"
-                    subTitle="Change account password"
-                  >
-                    <PlaceholderPage />
+                    <FacultyProfilePage />
                   </DashboardLayout>
                 }
               />
@@ -149,7 +93,7 @@ export const AppRoutes = () => {
                     pageTitle="Announcements & Circulars"
                     subTitle="Publish and review notifications"
                   >
-                    <PlaceholderPage />
+                    <AnnouncementsPage />
                   </DashboardLayout>
                 }
               />
@@ -160,45 +104,91 @@ export const AppRoutes = () => {
                     pageTitle="Academic Reports"
                     subTitle="Generate statistical student metrics"
                   >
-                    <PlaceholderPage />
+                    <ReportsPage />
                   </DashboardLayout>
                 }
               />
-              <Route
-                path="timetable-mgmt"
-                element={
-                  <DashboardLayout
-                    pageTitle="Timetable Management"
-                    subTitle="Configure batch time grids"
-                  >
-                    <PlaceholderPage />
-                  </DashboardLayout>
-                }
-              />
-              <Route
-                path="class-incharge"
-                element={
-                  <DashboardLayout
-                    pageTitle="Class Incharge Portal"
-                    subTitle="Class advisor metrics and control"
-                  >
-                    <PlaceholderPage />
-                  </DashboardLayout>
-                }
-              />
-              <Route
-                path="leave-management"
-                element={
-                  <DashboardLayout
-                    pageTitle="Leave Management"
-                    subTitle="Apply for leaves and track balance"
-                  >
-                    <PlaceholderPage />
-                  </DashboardLayout>
-                }
-              />
+              
               {/* Fallback under /faculty */}
               <Route path="*" element={<Navigate to="/faculty" replace />} />
+            </Routes>
+          </ProtectedRouteWrapper>
+        }
+      />
+      {/* Principal Protected Routes */}
+      <Route
+        path="/principal/*"
+        element={
+          <ProtectedRouteWrapper allowedRoles={["principal"]}>
+            <Routes>
+              <Route
+                path="/"
+                element={
+                  <DashboardLayout
+                    pageTitle="Principal Dashboard"
+                    subTitle="Executive overview of institution metrics"
+                  >
+                    <PrincipalDashboardPage />
+                  </DashboardLayout>
+                }
+              />
+              <Route
+                path="profile"
+                element={
+                  <DashboardLayout
+                    pageTitle="Principal Profile"
+                    subTitle="View and edit your personal details"
+                  >
+                    <PrincipalProfilePage />
+                  </DashboardLayout>
+                }
+              />
+              <Route
+                path="departments"
+                element={
+                  <DashboardLayout
+                    pageTitle="Departments Overview"
+                    subTitle="Academic branch metrics and status"
+                  >
+                    <DepartmentsPage />
+                  </DashboardLayout>
+                }
+              />
+              <Route
+                path="faculty"
+                element={
+                  <DashboardLayout
+                    pageTitle="Faculty Analytics"
+                    subTitle="Staff distribution and performance"
+                  >
+                    <PlaceholderPage />
+                  </DashboardLayout>
+                }
+              />
+              <Route
+                path="students"
+                element={
+                  <DashboardLayout
+                    pageTitle="Student Analytics"
+                    subTitle="Enrollment and demographic metrics"
+                  >
+                    <StudentsDirectoryPage />
+                  </DashboardLayout>
+                }
+              />
+              <Route
+                path="reports"
+                element={
+                  <DashboardLayout
+                    pageTitle="Executive Reports"
+                    subTitle="Institution-wide analytics and audits"
+                  >
+                    <ReportsPage />
+                  </DashboardLayout>
+                }
+              />
+              {/* Fallback under /principal */}
+              <Route path="*" element={<Navigate to="/principal" replace />} />
             </Routes>
           </ProtectedRouteWrapper>
         }
@@ -218,6 +208,17 @@ export const AppRoutes = () => {
                     subTitle="Welcome back! Here's your administrative overview for today"
                   >
                     <DashboardPage />
+                  </DashboardLayout>
+                }
+              />
+              <Route
+                path="profile"
+                element={
+                  <DashboardLayout
+                    pageTitle="Admin Profile"
+                    subTitle="View and manage system administrator details"
+                  >
+                    <AdminProfilePage />
                   </DashboardLayout>
                 }
               />
@@ -261,7 +262,7 @@ export const AppRoutes = () => {
                     pageTitle="Departments & Courses"
                     subTitle="Configure departments and active syllabi"
                   >
-                    <PlaceholderPage />
+                    <DepartmentsPage />
                   </DashboardLayout>
                 }
               />
@@ -327,7 +328,7 @@ export const AppRoutes = () => {
                     pageTitle="Notice Board"
                     subTitle="Publish and broadcast circular letters"
                   >
-                    <PlaceholderPage />
+                    <AnnouncementsPage />
                   </DashboardLayout>
                 }
               />
@@ -338,7 +339,7 @@ export const AppRoutes = () => {
                     pageTitle="System Audits & Reports"
                     subTitle="Generate analytics and database logs"
                   >
-                    <PlaceholderPage />
+                    <ReportsPage />
                   </DashboardLayout>
                 }
               />
@@ -368,23 +369,16 @@ export const AppRoutes = () => {
             <Routes>
               <Route
                 path="/"
-                element={
-                  <DashboardLayout
-                    pageTitle="Student Dashboard"
-                    subTitle="Welcome back! Here's your academic overview for today"
-                  >
-                    <DashboardPage />
-                  </DashboardLayout>
-                }
+                element={<Navigate to="/student/profile" replace />}
               />
               <Route
                 path="profile"
                 element={
                   <DashboardLayout
                     pageTitle="My Profile"
-                    subTitle="Personal information and enrollment card"
+                    subTitle="Personal information and fee details"
                   >
-                    <PlaceholderPage />
+                    <StudentProfilePage />
                   </DashboardLayout>
                 }
               />
@@ -461,7 +455,7 @@ export const AppRoutes = () => {
                     pageTitle="Announcements & Circulars"
                     subTitle="Notice boards and official broadcasts"
                   >
-                    <PlaceholderPage />
+                    <AnnouncementsPage />
                   </DashboardLayout>
                 }
               />

@@ -1,412 +1,774 @@
-import React, { useEffect, useState } from "react";
-import { useAuth } from "../context/AuthContext";
-import { dataService } from "../services/dataService";
-import { StatCard } from "../components/StatCard";
+import React, { useState } from "react";
 import {
-  Calendar,
+  GraduationCap,
+  IndianRupee,
   Clock,
-  MapPin,
-  Users,
-  CheckCircle,
-  AlertCircle,
-  Megaphone,
-  BookOpen,
-  ArrowRight,
-  TrendingUp,
   Award,
+  Bus,
+  CalendarCheck,
+  TrendingUp,
+  TrendingDown,
+  UserPlus,
+  Receipt,
+  Printer,
+  FileBarChart,
+  FileSpreadsheet,
+  FileDown,
+  Bell,
+  Search,
+  AlertTriangle,
   ChevronRight,
-  FileText,
-  FileCheck2,
-  CalendarCheck
+  ArrowUpRight,
+  BarChart3,
+  PieChart as PieChartIcon,
+  Building2,
+  TableProperties,
+  Zap,
+  CalendarClock,
+  RefreshCw,
 } from "lucide-react";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
+  Legend,
+} from "recharts";
+import {
+  feeSummaryCards,
+  monthlyCollectionData,
+  paymentStatusData,
+  departmentCollectionData,
+  recentTransactions,
+  pendingFeeStudents,
+  upcomingDuePayments,
+} from "../data/feeDashboardData";
 
-const DAYS_OF_WEEK = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday"
-];
+// ─── Icon Map ────────────────────────────────────────────────
+const iconMap = {
+  GraduationCap,
+  IndianRupee,
+  Clock,
+  Award,
+  Bus,
+  CalendarCheck,
+};
 
-export const DashboardPage = () => {
-  const { user } = useAuth();
-  const role = user?.role || "faculty";
+// ─── Accent Color Map ────────────────────────────────────────
+const accentMap = {
+  blue: {
+    bg: "bg-rose-50",
+    text: "text-brand-maroon",
+    border: "border-rose-100",
+    gradFrom: "from-brand-maroon",
+    gradTo: "to-brand-darkMaroon",
+    ring: "ring-rose-200",
+    trendBg: "bg-rose-50",
+    trendText: "text-brand-maroon",
+  },
+  emerald: {
+    bg: "bg-emerald-50",
+    text: "text-emerald-600",
+    border: "border-emerald-100",
+    gradFrom: "from-emerald-500",
+    gradTo: "to-emerald-600",
+    ring: "ring-emerald-200",
+    trendBg: "bg-emerald-50",
+    trendText: "text-emerald-600",
+  },
+  amber: {
+    bg: "bg-amber-50",
+    text: "text-amber-600",
+    border: "border-amber-100",
+    gradFrom: "from-amber-500",
+    gradTo: "to-amber-600",
+    ring: "ring-amber-200",
+    trendBg: "bg-amber-50",
+    trendText: "text-amber-600",
+  },
+  violet: {
+    bg: "bg-violet-50",
+    text: "text-violet-600",
+    border: "border-violet-100",
+    gradFrom: "from-violet-500",
+    gradTo: "to-violet-600",
+    ring: "ring-violet-200",
+    trendBg: "bg-violet-50",
+    trendText: "text-violet-600",
+  },
+  cyan: {
+    bg: "bg-cyan-50",
+    text: "text-cyan-600",
+    border: "border-cyan-100",
+    gradFrom: "from-cyan-500",
+    gradTo: "to-cyan-600",
+    ring: "ring-cyan-200",
+    trendBg: "bg-cyan-50",
+    trendText: "text-cyan-600",
+  },
+  rose: {
+    bg: "bg-rose-50",
+    text: "text-rose-600",
+    border: "border-rose-100",
+    gradFrom: "from-rose-500",
+    gradTo: "to-rose-600",
+    ring: "ring-rose-200",
+    trendBg: "bg-rose-50",
+    trendText: "text-rose-600",
+  },
+};
 
-  const [kpis, setKpis] = useState([]);
-  const [schedule, setSchedule] = useState(null);
-  const [notices, setNotices] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  // Allow simulating different days of the week to show both filled and empty states
-  const currentDayIndex = new Date().getDay();
-  const [selectedDay, setSelectedDay] = useState(
-    currentDayIndex === 0 || currentDayIndex === 6 ? 1 : currentDayIndex // default to Monday if weekend, else current weekday
+// ─── Status Badge ────────────────────────────────────────────
+const StatusBadge = ({ status }) => {
+  const styles = {
+    Paid: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    Partial: "bg-amber-50 text-amber-700 border-amber-200",
+    Pending: "bg-red-50 text-red-700 border-red-200",
+  };
+  const dots = {
+    Paid: "bg-emerald-500",
+    Partial: "bg-amber-500",
+    Pending: "bg-red-500",
+  };
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wide border ${styles[status]}`}
+    >
+      <span className={`w-1.5 h-1.5 rounded-full ${dots[status]}`} />
+      {status}
+    </span>
   );
+};
 
-  // Load KPIs, Notices, and Schedule
-  useEffect(() => {
-    if (!role) return;
+// ─── Format Currency ─────────────────────────────────────────
+const formatCurrency = (value) => {
+  if (value >= 100000) return `₹${(value / 100000).toFixed(1)}L`;
+  if (value >= 1000) return `₹${(value / 1000).toFixed(0)}K`;
+  return `₹${value.toLocaleString("en-IN")}`;
+};
 
-    setLoading(true);
-    const fetchData = async () => {
-      try {
-        const [kpiRes, noticeRes, scheduleRes] = await Promise.all([
-          dataService.getKPIs(role),
-          dataService.getNotices(role),
-          dataService.getSchedule(role, selectedDay)
-        ]);
-        setKpis(kpiRes);
-        setNotices(noticeRes);
-        setSchedule(scheduleRes);
-      } catch (err) {
-        console.error("Error loading dashboard data", err);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchData();
-  }, [role, selectedDay]);
-
-  if (loading && kpis.length === 0) {
+// ─── Custom Tooltip for Bar Chart ────────────────────────────
+const CustomBarTooltip = ({ active, payload, label }) => {
+  if (active && payload && payload.length) {
     return (
-      <div className="flex flex-col items-center justify-center h-64 gap-3">
-        <div className="w-8 h-8 border-4 border-brand-maroon border-t-transparent rounded-full animate-spin" />
-        <span className="text-sm font-semibold text-gray-500">Loading dashboard...</span>
+      <div className="bg-white/95 backdrop-blur-sm border border-gray-200 rounded-xl p-3 shadow-xl">
+        <p className="text-xs font-bold text-gray-700 mb-1">{label}</p>
+        {payload.map((entry, idx) => (
+          <p key={idx} className="text-[11px] font-semibold" style={{ color: entry.color }}>
+            {entry.name}: {formatCurrency(entry.value)}
+          </p>
+        ))}
       </div>
     );
   }
+  return null;
+};
 
-  // Get current day name
-  const dayName = DAYS_OF_WEEK[selectedDay];
+// ─── Custom Tooltip for Pie Chart ────────────────────────────
+const CustomPieTooltip = ({ active, payload }) => {
+  if (active && payload && payload.length) {
+    return (
+      <div className="bg-white/95 backdrop-blur-sm border border-gray-200 rounded-xl p-3 shadow-xl">
+        <p className="text-xs font-bold" style={{ color: payload[0].payload.fill }}>
+          {payload[0].name}: {payload[0].value} students
+        </p>
+      </div>
+    );
+  }
+  return null;
+};
+
+// ─── Section Header ──────────────────────────────────────────
+const SectionHeader = ({ icon: Icon, title, badge }) => (
+  <div className="flex items-center justify-between mb-5">
+    <div className="flex items-center gap-2.5">
+      <div className="p-2 rounded-xl bg-gradient-to-br from-brand-maroon to-brand-darkMaroon text-white shadow-sm">
+        <Icon size={16} />
+      </div>
+      <h3 className="text-base font-bold text-gray-800 tracking-wide">{title}</h3>
+    </div>
+    {badge && (
+      <span className="text-[10px] font-bold text-gray-400 bg-gray-100 px-2.5 py-1 rounded-lg uppercase tracking-wider border border-gray-200/50">
+        {badge}
+      </span>
+    )}
+  </div>
+);
+
+// ═══════════════════════════════════════════════════════════════
+// ███  MAIN DASHBOARD COMPONENT  ███
+// ═══════════════════════════════════════════════════════════════
+export const DashboardPage = () => {
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const now = new Date();
+  const lastUpdated = now.toLocaleString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  });
 
   return (
-    <div className="space-y-8 animate-fadeIn">
-      
-      {/* Simulation Controls - Day Selector */}
-      <div className="bg-white rounded-xl border border-gray-100 p-4 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div className="flex items-center gap-2">
-          <span className="w-2.5 h-2.5 rounded-full bg-brand-gold animate-ping" />
-          <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">
-            Simulate Day of Timetable:
-          </span>
+    <div className="space-y-7 animate-fadeIn pb-8">
+      {/* ─── Dashboard Header with Search ─── */}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2 mb-1">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-widest">
+              Live Dashboard
+            </span>
+          </div>
+          <h2 className="text-xl font-bold text-gray-800 tracking-wide">
+            Student Fee Management Overview
+          </h2>
+          <p className="text-xs text-gray-400 font-medium mt-0.5">
+            Real-time fee collection analytics and student payment tracking
+          </p>
         </div>
-        <div className="flex flex-wrap gap-1.5 justify-center">
-          {DAYS_OF_WEEK.map((day, idx) => {
-            const isToday = idx === currentDayIndex;
-            const isSelected = idx === selectedDay;
+        <div className="relative w-full sm:w-72">
+          <Search
+            size={15}
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+          />
+          <input
+            type="text"
+            placeholder="Search students, roll no..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full pl-9 pr-4 py-2.5 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-200 focus:border-brand-maroon transition-all placeholder:text-gray-400"
+          />
+        </div>
+      </div>
+
+      {/* ─── Summary Cards ─── */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {feeSummaryCards.map((card) => {
+          const Icon = iconMap[card.icon];
+          const colors = accentMap[card.accent];
+          return (
+            <div
+              key={card.id}
+              className="group bg-white rounded-2xl border border-gray-100 p-5 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 relative overflow-hidden"
+            >
+              {/* Decorative gradient stripe */}
+              <div
+                className={`absolute top-0 left-0 right-0 h-1 bg-gradient-to-r ${colors.gradFrom} ${colors.gradTo} opacity-80 group-hover:opacity-100 transition-opacity`}
+              />
+
+              <div className="flex items-start justify-between">
+                <div className="flex-1 min-w-0">
+                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">
+                    {card.label}
+                  </p>
+                  <h3 className="text-2xl font-extrabold text-gray-800 tracking-tight mb-2 truncate">
+                    {card.value}
+                  </h3>
+                  <div
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      card.trendUp
+                        ? "bg-emerald-50 text-emerald-600"
+                        : "bg-red-50 text-red-600"
+                    }`}
+                  >
+                    {card.trendUp ? (
+                      <TrendingUp size={10} />
+                    ) : (
+                      <TrendingDown size={10} />
+                    )}
+                    {card.trend}
+                    <span className="text-gray-400 font-medium ml-0.5">
+                      vs last month
+                    </span>
+                  </div>
+                </div>
+
+                <div
+                  className={`p-3 rounded-2xl ${colors.bg} border ${colors.border} shrink-0 group-hover:scale-110 transition-transform duration-300`}
+                >
+                  {Icon && <Icon size={22} className={colors.text} strokeWidth={1.8} />}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* ─── Charts Section ─── */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Monthly Fee Collection Bar Chart */}
+        <div className="lg:col-span-8 bg-white rounded-2xl border border-gray-100 p-6 shadow-sm hover:shadow-md transition-shadow">
+          <SectionHeader
+            icon={BarChart3}
+            title="Monthly Fee Collection"
+            badge="FY 2025-26"
+          />
+          <div className="h-[300px] -ml-2">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={monthlyCollectionData}
+                barGap={4}
+                barCategoryGap="20%"
+              >
+                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+                <XAxis
+                  dataKey="month"
+                  tick={{ fontSize: 11, fill: "#94a3b8", fontWeight: 600 }}
+                  tickLine={false}
+                  axisLine={{ stroke: "#e2e8f0" }}
+                />
+                <YAxis
+                  tick={{ fontSize: 10, fill: "#94a3b8", fontWeight: 600 }}
+                  tickLine={false}
+                  axisLine={false}
+                  tickFormatter={(v) => formatCurrency(v)}
+                />
+                <Tooltip content={<CustomBarTooltip />} />
+                <Bar
+                  dataKey="collected"
+                  name="Collected"
+                  fill="#7A1E1E"
+                  radius={[6, 6, 0, 0]}
+                  maxBarSize={36}
+                />
+                <Bar
+                  dataKey="target"
+                  name="Target"
+                  fill="#E2E8F0"
+                  radius={[6, 6, 0, 0]}
+                  maxBarSize={36}
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* Payment Status Pie Chart */}
+        <div className="lg:col-span-4 bg-white rounded-2xl border border-gray-100 p-6 shadow-sm hover:shadow-md transition-shadow">
+          <SectionHeader
+            icon={PieChartIcon}
+            title="Payment Status"
+            badge="Current"
+          />
+          <div className="h-[300px] flex items-center justify-center">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={paymentStatusData}
+                  cx="50%"
+                  cy="45%"
+                  innerRadius={55}
+                  outerRadius={90}
+                  paddingAngle={4}
+                  dataKey="value"
+                  strokeWidth={0}
+                >
+                  {paymentStatusData.map((entry, idx) => (
+                    <Cell key={idx} fill={entry.fill} />
+                  ))}
+                </Pie>
+                <Tooltip content={<CustomPieTooltip />} />
+                <Legend
+                  verticalAlign="bottom"
+                  align="center"
+                  iconType="circle"
+                  iconSize={8}
+                  formatter={(value) => (
+                    <span className="text-[11px] font-semibold text-gray-600 ml-1">
+                      {value}
+                    </span>
+                  )}
+                />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+          {/* Stats under pie */}
+          <div className="grid grid-cols-3 gap-2 mt-2">
+            {paymentStatusData.map((item) => (
+              <div
+                key={item.name}
+                className="text-center p-2 rounded-xl bg-gray-50 border border-gray-100"
+              >
+                <p className="text-lg font-extrabold text-gray-800">
+                  {item.value}
+                </p>
+                <p className="text-[9px] font-bold text-gray-400 uppercase tracking-wider">
+                  {item.name}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* ─── Department-wise Collection ─── */}
+      <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm hover:shadow-md transition-shadow">
+        <SectionHeader
+          icon={Building2}
+          title="Department-wise Fee Collection"
+          badge="All Departments"
+        />
+        <div className="h-[280px] -ml-2">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart
+              data={departmentCollectionData}
+              layout="vertical"
+              barGap={2}
+              barCategoryGap="25%"
+            >
+              <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" horizontal={false} />
+              <XAxis
+                type="number"
+                tick={{ fontSize: 10, fill: "#94a3b8", fontWeight: 600 }}
+                tickLine={false}
+                axisLine={false}
+                tickFormatter={(v) => formatCurrency(v)}
+              />
+              <YAxis
+                dataKey="dept"
+                type="category"
+                tick={{ fontSize: 11, fill: "#64748b", fontWeight: 700 }}
+                tickLine={false}
+                axisLine={false}
+                width={50}
+              />
+              <Tooltip content={<CustomBarTooltip />} />
+              <Bar
+                dataKey="collected"
+                name="Collected"
+                fill="#7A1E1E"
+                radius={[0, 6, 6, 0]}
+                maxBarSize={24}
+              />
+              <Bar
+                dataKey="total"
+                name="Total"
+                fill="#E2E8F0"
+                radius={[0, 6, 6, 0]}
+                maxBarSize={24}
+              />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      {/* ─── Recent Fee Transactions Table ─── */}
+      <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm hover:shadow-md transition-shadow">
+        <SectionHeader
+          icon={TableProperties}
+          title="Recent Fee Transactions"
+          badge="Last 7 Days"
+        />
+        <div className="overflow-x-auto">
+          <table className="w-full text-left">
+            <thead>
+              <tr className="border-b border-gray-100">
+                {[
+                  "Roll No",
+                  "Student Name",
+                  "Department",
+                  "Paid Amount",
+                  "Balance",
+                  "Payment Date",
+                  "Status",
+                ].map((h) => (
+                  <th
+                    key={h}
+                    className="pb-3 pr-4 text-[10px] font-extrabold text-gray-400 uppercase tracking-widest whitespace-nowrap"
+                  >
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-50">
+              {recentTransactions.map((tx) => (
+                <tr
+                  key={tx.id}
+                  className="group hover:bg-rose-50/30 transition-colors"
+                >
+                  <td className="py-3 pr-4 text-xs font-bold text-brand-maroon tracking-wide">
+                    {tx.rollNo}
+                  </td>
+                  <td className="py-3 pr-4 text-xs font-semibold text-gray-700">
+                    {tx.name}
+                  </td>
+                  <td className="py-3 pr-4">
+                    <span className="inline-block text-[10px] font-bold text-gray-500 bg-gray-100 px-2 py-0.5 rounded-md uppercase tracking-wide">
+                      {tx.department}
+                    </span>
+                  </td>
+                  <td className="py-3 pr-4 text-xs font-bold text-emerald-600">
+                    ₹{tx.paidAmount.toLocaleString("en-IN")}
+                  </td>
+                  <td className="py-3 pr-4 text-xs font-bold text-gray-600">
+                    {tx.balanceAmount > 0
+                      ? `₹${tx.balanceAmount.toLocaleString("en-IN")}`
+                      : "—"}
+                  </td>
+                  <td className="py-3 pr-4 text-xs font-medium text-gray-500">
+                    {tx.paymentDate}
+                  </td>
+                  <td className="py-3">
+                    <StatusBadge status={tx.status} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* ─── Pending Fee Students Table ─── */}
+      <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm hover:shadow-md transition-shadow">
+        <SectionHeader
+          icon={AlertTriangle}
+          title="Pending Fee Students"
+          badge={`${pendingFeeStudents.length} Students`}
+        />
+        <div className="overflow-x-auto">
+          <table className="w-full text-left">
+            <thead>
+              <tr className="border-b border-gray-100">
+                {[
+                  "Roll No",
+                  "Student Name",
+                  "Tuition Pending",
+                  "Bus Fee Pending",
+                  "Total Pending",
+                  "Due Date",
+                  "Action",
+                ].map((h) => (
+                  <th
+                    key={h}
+                    className="pb-3 pr-4 text-[10px] font-extrabold text-gray-400 uppercase tracking-widest whitespace-nowrap"
+                  >
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-50">
+              {pendingFeeStudents.map((s) => {
+                const dueDate = new Date(s.dueDate);
+                const daysLeft = Math.ceil(
+                  (dueDate - now) / (1000 * 60 * 60 * 24)
+                );
+                const isUrgent = daysLeft <= 3;
+                return (
+                  <tr
+                    key={s.id}
+                    className="group hover:bg-red-50/20 transition-colors"
+                  >
+                    <td className="py-3 pr-4 text-xs font-bold text-brand-maroon tracking-wide">
+                      {s.rollNo}
+                    </td>
+                    <td className="py-3 pr-4 text-xs font-semibold text-gray-700">
+                      {s.name}
+                    </td>
+                    <td className="py-3 pr-4 text-xs font-bold text-red-500">
+                      ₹{s.tuitionPending.toLocaleString("en-IN")}
+                    </td>
+                    <td className="py-3 pr-4 text-xs font-bold text-amber-500">
+                      {s.busPending > 0
+                        ? `₹${s.busPending.toLocaleString("en-IN")}`
+                        : "—"}
+                    </td>
+                    <td className="py-3 pr-4 text-xs font-extrabold text-red-600">
+                      ₹{s.totalPending.toLocaleString("en-IN")}
+                    </td>
+                    <td className="py-3 pr-4">
+                      <span
+                        className={`text-xs font-bold ${
+                          isUrgent ? "text-red-600" : "text-gray-500"
+                        }`}
+                      >
+                        {s.dueDate}
+                        {isUrgent && (
+                          <span className="ml-1 text-[9px] text-red-500 font-extrabold">
+                            ⚠ {daysLeft}d left
+                          </span>
+                        )}
+                      </span>
+                    </td>
+                    <td className="py-3">
+                      <button className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-brand-maroon to-brand-darkMaroon text-white text-[10px] font-bold tracking-wide rounded-lg hover:from-brand-darkMaroon hover:to-brand-darkMaroon shadow-sm hover:shadow transition-all cursor-pointer">
+                        <Bell size={11} />
+                        Send Reminder
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* ─── Quick Actions ─── */}
+      <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm hover:shadow-md transition-shadow">
+        <SectionHeader icon={Zap} title="Quick Actions" badge="Shortcuts" />
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          {[
+            {
+              label: "Add Student",
+              icon: UserPlus,
+              gradient: "from-brand-maroon to-brand-darkMaroon",
+            },
+            {
+              label: "Collect Fee",
+              icon: IndianRupee,
+              gradient: "from-emerald-500 to-emerald-600",
+            },
+            {
+              label: "Print Receipt",
+              icon: Printer,
+              gradient: "from-violet-500 to-violet-600",
+            },
+            {
+              label: "Generate Report",
+              icon: FileBarChart,
+              gradient: "from-amber-500 to-amber-600",
+            },
+            {
+              label: "Export Excel",
+              icon: FileSpreadsheet,
+              gradient: "from-green-500 to-green-600",
+            },
+            {
+              label: "Export PDF",
+              icon: FileDown,
+              gradient: "from-rose-500 to-rose-600",
+            },
+          ].map((action) => {
+            const ActionIcon = action.icon;
             return (
               <button
-                key={day}
-                onClick={() => setSelectedDay(idx)}
-                className={`px-3 py-1.5 text-[10px] font-bold rounded-lg tracking-wide transition-all cursor-pointer ${
-                  isSelected
-                    ? "bg-brand-maroon text-white shadow-sm"
-                    : "bg-gray-50 text-gray-600 hover:bg-gray-100"
-                } ${isToday ? "border border-brand-gold/50" : ""}`}
+                key={action.label}
+                className="group flex flex-col items-center gap-3 p-4 rounded-2xl border border-gray-100 bg-gray-50/50 hover:bg-white hover:shadow-lg hover:-translate-y-1 transition-all duration-300 cursor-pointer"
               >
-                {day.substring(0, 3)} {isToday ? "(Today)" : ""}
+                <div
+                  className={`p-3 rounded-2xl bg-gradient-to-br ${action.gradient} text-white shadow-md group-hover:scale-110 group-hover:shadow-lg transition-all duration-300`}
+                >
+                  <ActionIcon size={20} strokeWidth={1.8} />
+                </div>
+                <span className="text-[11px] font-bold text-gray-600 tracking-wide group-hover:text-gray-800 transition-colors">
+                  {action.label}
+                </span>
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* KPI Stats Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        {kpis.map((kpi, idx) => (
-          <StatCard
-            key={idx}
-            label={kpi.label}
-            value={kpi.value}
-            caption={kpi.caption}
-            type={kpi.type}
-            iconName={kpi.iconName}
-          />
-        ))}
-      </div>
-
-      {/* Two-Column Feature Panel */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-        
-        {/* Left Panel: Wider Schedule Card (8 cols) */}
-        <div className="lg:col-span-8 flex">
-          {schedule ? (
-            /* FILLED STATE: Render next session details */
-            <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm hover:shadow-md transition-shadow duration-200 w-full flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between border-b border-gray-100 pb-4 mb-4">
-                  <span className="text-[10px] font-extrabold text-brand-maroon bg-rose-50 border border-rose-100 px-2.5 py-1 rounded-md tracking-wider uppercase">
-                    Next Scheduled Session
-                  </span>
-                  <div className="flex items-center gap-1.5 text-xs text-gray-500 font-semibold">
-                    <Calendar size={14} className="text-gray-400" />
-                    <span>{dayName}</span>
-                  </div>
-                </div>
-
-                <div className="space-y-4">
-                  <div>
-                    <h2 className="font-serif text-2xl font-bold text-gray-800 tracking-wide mb-1">
-                      {schedule.subject}
-                    </h2>
-                    <span className="inline-block text-[10px] font-bold text-gray-500 bg-gray-100 px-2 py-0.5 rounded uppercase tracking-widest">
-                      Code: {schedule.code}
-                    </span>
-                  </div>
-
-                  {/* Course specifics grid */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-                    <div className="flex items-center gap-3 text-xs text-gray-600 font-medium">
-                      <div className="w-8 h-8 rounded-lg bg-gray-50 border border-gray-100/60 flex items-center justify-center text-gray-500 shrink-0">
-                        <Clock size={16} />
-                      </div>
-                      <div>
-                        <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Timing</p>
-                        <p className="font-semibold text-gray-700">{schedule.time}</p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-3 text-xs text-gray-600 font-medium">
-                      <div className="w-8 h-8 rounded-lg bg-gray-50 border border-gray-100/60 flex items-center justify-center text-gray-500 shrink-0">
-                        <MapPin size={16} />
-                      </div>
-                      <div>
-                        <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Location</p>
-                        <p className="font-semibold text-gray-700">{schedule.room}</p>
-                      </div>
-                    </div>
-
-                    {role !== "student" ? (
-                      <div className="flex items-center gap-3 text-xs text-gray-600 font-medium">
-                        <div className="w-8 h-8 rounded-lg bg-gray-50 border border-gray-100/60 flex items-center justify-center text-gray-500 shrink-0">
-                          <Users size={16} />
-                        </div>
-                        <div>
-                          <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Target Batch</p>
-                          <p className="font-semibold text-gray-700">{schedule.batch}</p>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="flex items-center gap-3 text-xs text-gray-600 font-medium">
-                        <div className="w-8 h-8 rounded-lg bg-gray-50 border border-gray-100/60 flex items-center justify-center text-gray-500 shrink-0">
-                          <Users size={16} />
-                        </div>
-                        <div>
-                          <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Instructor</p>
-                          <p className="font-semibold text-gray-700">{schedule.instructor}</p>
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="flex items-center gap-3 text-xs text-gray-600 font-medium">
-                      <div className="w-8 h-8 rounded-lg bg-gray-50 border border-gray-100/60 flex items-center justify-center text-gray-500 shrink-0">
-                        {role === "faculty" ? <FileCheck2 size={16} /> : <BookOpen size={16} />}
-                      </div>
-                      <div>
-                        <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">
-                          {role === "faculty" ? "Attendance" : "Today's Topic"}
-                        </p>
-                        <p className="font-semibold text-gray-700 truncate max-w-[200px]">
-                          {role === "faculty"
-                            ? schedule.attendanceMarked
-                              ? "Marked (Completed)"
-                              : "Not Marked"
-                            : schedule.topics || "General Lecture"}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+      {/* ─── Upcoming Due Payments ─── */}
+      <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm hover:shadow-md transition-shadow">
+        <SectionHeader
+          icon={CalendarClock}
+          title="Upcoming Due Payments"
+          badge="Next 7 Days"
+        />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {upcomingDuePayments.map((student) => (
+            <div
+              key={student.id}
+              className="group flex items-center gap-4 p-4 rounded-2xl border border-gray-100 bg-gray-50/30 hover:bg-white hover:shadow-md hover:border-rose-100 transition-all duration-200"
+            >
+              {/* Avatar */}
+              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-brand-maroon to-brand-darkMaroon flex items-center justify-center text-white text-xs font-extrabold shrink-0 shadow-sm">
+                {student.name
+                  .split(" ")
+                  .map((n) => n[0])
+                  .slice(0, 2)
+                  .join("")}
               </div>
 
-              {/* Action row at bottom */}
-              <div className="border-t border-gray-100 pt-5 mt-6 flex justify-between items-center gap-4">
-                <div className="flex items-center gap-2">
-                  <span className={`w-2 h-2 rounded-full ${schedule.attendanceMarked || role === "student" ? "bg-emerald-500" : "bg-amber-500 animate-pulse"}`} />
-                  <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
-                    {role === "faculty"
-                      ? schedule.attendanceMarked
-                        ? "Session Completed"
-                        : "Requires Action"
-                      : "Syllabus Tracked"}
-                  </span>
-                </div>
-                
-                {role === "faculty" && !schedule.attendanceMarked && (
-                  <button className="px-4 py-2 bg-brand-maroon hover:bg-brand-darkMaroon text-white font-bold rounded-lg text-xs tracking-wide shadow-sm hover:shadow transition-all flex items-center gap-1.5 cursor-pointer">
-                    <span>Mark Attendance</span>
-                    <ArrowRight size={13} />
-                  </button>
-                )}
-                
-                {role === "student" && (
-                  <button className="px-4 py-2 border border-brand-maroon/20 hover:border-brand-maroon hover:bg-rose-50 text-brand-maroon font-bold rounded-lg text-xs tracking-wide transition-all flex items-center gap-1.5 cursor-pointer">
-                    <span>View Materials</span>
-                    <ChevronRight size={13} />
-                  </button>
-                )}
-
-                {role === "admin" && (
-                  <button className="px-4 py-2 bg-brand-maroon hover:bg-brand-darkMaroon text-white font-bold rounded-lg text-xs tracking-wide shadow-sm hover:shadow transition-all flex items-center gap-1.5 cursor-pointer">
-                    <span>Log Audit Details</span>
-                    <ArrowRight size={13} />
-                  </button>
-                )}
-              </div>
-            </div>
-          ) : (
-            /* EMPTY STATE: No classes today layout */
-            <div className="bg-gradient-to-br from-[#FAF5F5] to-[#FAFAF8] rounded-2xl border-2 border-dashed border-rose-200/60 p-8 shadow-sm flex flex-col justify-center items-center text-center w-full min-h-[300px]">
-              {/* Badge Icon Circle */}
-              <div className="relative mb-4">
-                <div className="w-16 h-16 rounded-full bg-white flex items-center justify-center border border-rose-100 shadow-md">
-                  <Calendar size={28} className="text-[#A25F5F]" />
-                </div>
-                {/* Green Status dot badge */}
-                <span className="absolute bottom-0 right-0 w-4 h-4 rounded-full bg-emerald-500 border-2 border-white flex items-center justify-center shadow" />
-              </div>
-
-              <h3 className="font-serif text-xl font-bold text-gray-800 tracking-wide mb-1">
-                No Class Today
-              </h3>
-              <p className="text-xs text-gray-500 font-medium max-w-sm mb-4">
-                You have a free day! No classes scheduled for <span className="font-semibold text-brand-maroon">{dayName}</span>.
-              </p>
-
-              {/* Divider */}
-              <hr className="w-1/3 border-gray-200/80 my-4" />
-
-              {/* Muted Tip Line */}
-              <p className="text-[11px] text-gray-400 font-semibold tracking-wide italic">
-                Use this time for preparation, grading, or administrative tasks.
-              </p>
-            </div>
-          )}
-        </div>
-
-        {/* Right Panel: Narrower Class Details Card (4 cols) */}
-        <div className="lg:col-span-4 flex">
-          <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm hover:shadow-md transition-shadow duration-200 w-full flex flex-col justify-between">
-            <h3 className="font-serif text-lg font-bold text-brand-darkMaroon border-b border-gray-100 pb-3 mb-4">
-              Class Details
-            </h3>
-
-            {schedule ? (
-              /* FILLED STATE: Render specific course analytics/progress */
-              <div className="space-y-5 flex-1 flex flex-col justify-between">
-                <div className="space-y-4">
-                  <div className="p-3 bg-gray-50 border border-gray-100 rounded-xl">
-                    <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider mb-1">Current Classroom</p>
-                    <p className="text-sm font-bold text-gray-700">{schedule.room}</p>
-                    <p className="text-[10px] text-gray-500 font-medium mt-0.5">Equipped with Smartboard & LAN</p>
-                  </div>
-
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-xs font-semibold text-gray-600">
-                      <span>Course Progress</span>
-                      <span className="text-brand-maroon">62% Completed</span>
-                    </div>
-                    {/* Progress Bar */}
-                    <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
-                      <div className="h-full bg-brand-maroon rounded-full" style={{ width: "62%" }} />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2 text-center text-xs font-semibold">
-                    <div className="p-2.5 bg-[#FAF7F2] border border-[#F2EDE1] rounded-lg">
-                      <p className="text-[9px] text-gray-400 font-bold uppercase tracking-wide">Avg. Grade</p>
-                      <p className="text-sm font-bold text-brand-gold mt-0.5">A- (8.4/10)</p>
-                    </div>
-                    <div className="p-2.5 bg-emerald-50 border border-emerald-100 rounded-lg">
-                      <p className="text-[9px] text-gray-400 font-bold uppercase tracking-wide">Active Rate</p>
-                      <p className="text-sm font-bold text-emerald-700 mt-0.5">91% Present</p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="text-[10.5px] text-gray-400 font-medium bg-gray-50/50 p-2.5 rounded-lg border border-gray-100/50">
-                  ⚠️ <strong>Disclaimer:</strong> Analytics are compiled from the last 7 calendar days and are purely illustrative mock values.
-                </div>
-              </div>
-            ) : (
-              /* EMPTY STATE: Mirror left panel style but simpler */
-              <div className="flex-1 flex flex-col justify-center items-center text-center py-8">
-                <div className="w-12 h-12 rounded-full bg-gray-50 border border-gray-100 flex items-center justify-center mb-3">
-                  <CalendarCheck size={20} className="text-gray-400" />
-                </div>
-                <h4 className="text-sm font-bold text-gray-700 mb-1">
-                  No Classes Today
-                </h4>
-                <p className="text-[11px] text-gray-400 font-semibold max-w-[200px]">
-                  Your schedule is clear. Enjoy the day off!
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-bold text-gray-800 truncate">
+                  {student.name}
+                </p>
+                <p className="text-[10px] font-semibold text-gray-400">
+                  {student.rollNo} · {student.department}
                 </p>
               </div>
-            )}
-          </div>
-        </div>
 
+              <div className="text-right shrink-0">
+                <p className="text-sm font-extrabold text-red-600">
+                  ₹{student.amount.toLocaleString("en-IN")}
+                </p>
+                <p
+                  className={`text-[10px] font-bold ${
+                    student.daysLeft <= 2 ? "text-red-500" : "text-amber-500"
+                  }`}
+                >
+                  {student.daysLeft === 0
+                    ? "Due Today!"
+                    : student.daysLeft === 1
+                    ? "Due Tomorrow"
+                    : `${student.daysLeft} days left`}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
 
-      {/* Announcements & Circulars Section */}
-      <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
-        
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-gray-100 pb-4 mb-4">
-          <div className="flex items-center gap-2">
-            <div className="p-1.5 rounded-lg bg-rose-50 text-brand-maroon border border-rose-100">
-              <Megaphone size={16} />
-            </div>
-            <h3 className="font-serif text-lg font-bold text-brand-darkMaroon">
-              Announcements & Circulars
-            </h3>
-          </div>
-          <span className="text-[10px] font-bold text-gray-400 bg-gray-100 px-2 py-0.5 rounded uppercase tracking-wider">
-            Feed Updates
-          </span>
-        </div>
-
-        {/* Notices Feed */}
-        {notices.length > 0 ? (
-          <div className="divide-y divide-gray-100">
-            {notices.map((notice) => (
-              <div key={notice.id} className="py-4 first:pt-0 last:pb-0 group hover:bg-gray-50/30 px-2 rounded-lg transition-colors">
-                <div className="flex items-start gap-4">
-                  {/* Category Circle */}
-                  <div className="w-8 h-8 rounded-full bg-brand-bgNeutral border border-gray-100 flex items-center justify-center shrink-0">
-                    <Megaphone size={14} className="text-brand-maroon/70" />
-                  </div>
-                  
-                  {/* Content */}
-                  <div className="flex-1 min-w-0 space-y-1">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                      <h4 className="text-sm font-bold text-gray-800 tracking-wide hover:text-brand-maroon transition-colors cursor-pointer flex items-center gap-1.5">
-                        {notice.title}
-                        <span className="inline-block text-[8.5px] font-extrabold uppercase tracking-wider px-1.5 py-0.2 bg-gray-100 text-gray-500 rounded border border-gray-200">
-                          {notice.category}
-                        </span>
-                      </h4>
-                      <span className="text-[10px] font-bold text-gray-400 shrink-0 sm:ml-2">
-                        {notice.timestamp}
-                      </span>
-                    </div>
-                    <p className="text-xs text-gray-500 font-medium leading-relaxed">
-                      {notice.excerpt}
-                    </p>
-                  </div>
+      {/* ─── Dashboard Footer ─── */}
+      <div className="bg-gradient-to-r from-brand-maroon via-brand-darkMaroon to-brand-darkMaroon rounded-2xl p-6 shadow-lg">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {[
+            {
+              label: "Total Revenue",
+              value: "₹2,09,20,500",
+              icon: IndianRupee,
+            },
+            {
+              label: "Total Pending",
+              value: "₹24,68,500",
+              icon: Clock,
+            },
+            {
+              label: "Total Scholarships",
+              value: "₹12,35,000",
+              icon: Award,
+            },
+            {
+              label: "Last Updated",
+              value: lastUpdated,
+              icon: RefreshCw,
+            },
+          ].map((item) => {
+            const FooterIcon = item.icon;
+            return (
+              <div
+                key={item.label}
+                className="flex items-center gap-3 p-3 rounded-xl bg-white/10 backdrop-blur-sm border border-white/10 hover:bg-white/15 transition-colors"
+              >
+                <div className="p-2 rounded-lg bg-white/15">
+                  <FooterIcon size={16} className="text-white/90" />
+                </div>
+                <div>
+                  <p className="text-[9px] font-bold text-rose-200 uppercase tracking-widest">
+                    {item.label}
+                  </p>
+                  <p className="text-sm font-extrabold text-white tracking-wide">
+                    {item.value}
+                  </p>
                 </div>
               </div>
-            ))}
-          </div>
-        ) : (
-          <div className="py-8 text-center text-xs text-gray-400 font-semibold italic">
-            No active announcements found for your role.
-          </div>
-        )}
+            );
+          })}
+        </div>
       </div>
-
     </div>
   );
 };

@@ -10,6 +10,15 @@ export const mockUsers = {
     department: "IT & Operations",
     initials: "SA"
   },
+  principal: {
+    id: "PRIN001",
+    name: "Dr. A. Velmurugan",
+    email: "principal@nscet.org",
+    role: "principal",
+    designation: "Principal",
+    department: "Administration",
+    initials: "AV"
+  },
   faculty: {
     id: "FAC002",
     name: "Professor Faculty",

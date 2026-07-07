@@ -40,6 +40,8 @@ export const LoginPage = () => {
     // Set email pre-fills
     if (lowerRole === "admin") {
       setEmail("admin@nscet.org");
+    } else if (lowerRole === "principal") {
+      setEmail("principal@nscet.org");
     } else if (lowerRole === "faculty") {
       setEmail("faculty@nscet.org");
     } else if (lowerRole === "student") {
@@ -144,6 +146,7 @@ export const LoginPage = () => {
                   className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm font-semibold text-gray-700 bg-gray-50/50 hover:bg-gray-50 focus:border-brand-maroon focus:bg-white focus:outline-none transition-all duration-150 appearance-none cursor-pointer"
                 >
                   <option value="Admin">Admin</option>
+                  <option value="Principal">Principal</option>
                   <option value="Faculty">Faculty</option>
                   <option value="Student">Student</option>
                 </select>
