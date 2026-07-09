@@ -43,10 +43,12 @@ const feeStatusData = [
 
 const departmentPerformance = [
   { name: "CSE", passPercentage: 92, placement: 88 },
-  { name: "ECE", passPercentage: 89, placement: 85 },
-  { name: "MECH", passPercentage: 85, placement: 78 },
   { name: "IT", passPercentage: 94, placement: 90 },
-  { name: "CIVIL", passPercentage: 82, placement: 70 }
+  { name: "AI&DS", passPercentage: 88, placement: 82 },
+  { name: "EEE", passPercentage: 86, placement: 80 },
+  { name: "ECE", passPercentage: 89, placement: 85 },
+  { name: "CIVIL", passPercentage: 82, placement: 70 },
+  { name: "MECH", passPercentage: 85, placement: 78 }
 ];
 
 export const PrincipalDashboardPage = () => {

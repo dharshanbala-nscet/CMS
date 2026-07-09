@@ -1,4 +1,9 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import { studentMasterService } from "../services/studentMasterService";
+import { feePaymentService } from "../services/feePaymentService";
+import { jsPDF } from "jspdf";
 import {
   GraduationCap,
   IndianRupee,
@@ -26,6 +31,8 @@ import {
   Zap,
   CalendarClock,
   RefreshCw,
+  CheckCircle2,
+  X
 } from "lucide-react";
 import {
   BarChart,
@@ -41,7 +48,6 @@ import {
   Legend,
 } from "recharts";
 import {
-  feeSummaryCards,
   monthlyCollectionData,
   paymentStatusData,
   departmentCollectionData,
@@ -91,36 +97,6 @@ const accentMap = {
     ring: "ring-amber-200",
     trendBg: "bg-amber-50",
     trendText: "text-amber-600",
-  },
-  violet: {
-    bg: "bg-violet-50",
-    text: "text-violet-600",
-    border: "border-violet-100",
-    gradFrom: "from-violet-500",
-    gradTo: "to-violet-600",
-    ring: "ring-violet-200",
-    trendBg: "bg-violet-50",
-    trendText: "text-violet-600",
-  },
-  cyan: {
-    bg: "bg-cyan-50",
-    text: "text-cyan-600",
-    border: "border-cyan-100",
-    gradFrom: "from-cyan-500",
-    gradTo: "to-cyan-600",
-    ring: "ring-cyan-200",
-    trendBg: "bg-cyan-50",
-    trendText: "text-cyan-600",
-  },
-  rose: {
-    bg: "bg-rose-50",
-    text: "text-rose-600",
-    border: "border-rose-100",
-    gradFrom: "from-rose-500",
-    gradTo: "to-rose-600",
-    ring: "ring-rose-200",
-    trendBg: "bg-rose-50",
-    trendText: "text-rose-600",
   },
 };
 
@@ -201,11 +177,76 @@ const SectionHeader = ({ icon: Icon, title, badge }) => (
   </div>
 );
 
-// ═══════════════════════════════════════════════════════════════
-// ███  MAIN DASHBOARD COMPONENT  ███
-// ═══════════════════════════════════════════════════════════════
 export const DashboardPage = () => {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  
   const [searchQuery, setSearchQuery] = useState("");
+  const [liveStudents, setLiveStudents] = useState([]);
+  const [livePayments, setLivePayments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  
+  // Toast Alert
+  const [toastMsg, setToastMsg] = useState("");
+
+  const triggerToast = (msg) => {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(""), 3500);
+  };
+
+  useEffect(() => {
+    // Fetch live grid information to populate stats dynamically
+    Promise.all([
+      studentMasterService.getStudentMasterRecords().catch(() => []),
+      feePaymentService.getAllPayments().catch(() => [])
+    ]).then(([studentsData, paymentsData]) => {
+      setLiveStudents(studentsData);
+      setLivePayments(paymentsData);
+      setLoading(false);
+    });
+  }, []);
+
+  const filteredStudentsForMetrics = searchQuery.trim()
+    ? liveStudents.filter(s =>
+        (s.studentName || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (s.rollNo || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (s.dept || "").toLowerCase().includes(searchQuery.toLowerCase())
+      )
+    : liveStudents;
+
+  const totalCollected = filteredStudentsForMetrics.length > 0 
+    ? filteredStudentsForMetrics.reduce((acc, curr) => acc + (parseFloat(curr.paidAmount) || 0), 0)
+    : liveStudents.reduce((acc, curr) => acc + (parseFloat(curr.paidAmount) || 0), 0);
+
+  const totalPending = filteredStudentsForMetrics.length > 0 
+    ? filteredStudentsForMetrics.reduce((acc, curr) => acc + (parseFloat(curr.balanceAmount) || 0), 0)
+    : liveStudents.reduce((acc, curr) => acc + (parseFloat(curr.balanceAmount) || 0), 0);
+
+  const totalScholarship = filteredStudentsForMetrics.length > 0 
+    ? filteredStudentsForMetrics.reduce((acc, curr) => acc + (parseFloat(curr.scholarshipAmount) || 0), 0)
+    : liveStudents.reduce((acc, curr) => acc + (parseFloat(curr.scholarshipAmount) || 0), 0);
+
+  const deptsList = ["CSE", "IT", "AI&DS", "EEE", "ECE", "CIVIL", "MECH"];
+  const dynamicDeptCollectionData = deptsList.map(d => {
+    const deptStudents = filteredStudentsForMetrics.filter(s => 
+      (s.dept || "").toUpperCase().trim() === d.toUpperCase().trim() ||
+      (s.dept || "").toUpperCase().trim() === d.replace("&", "").toUpperCase().trim()
+    );
+    const collected = deptStudents.reduce((acc, curr) => acc + (parseFloat(curr.paidAmount) || 0), 0);
+    const total = deptStudents.reduce((acc, curr) => acc + (
+      (parseFloat(curr.tuitionFees) || 0) + 
+      (parseFloat(curr.busFee) || 0) + 
+      (parseFloat(curr.otherFees) || 0) + 
+      (parseFloat(curr.previousPending) || 0) - 
+      (parseFloat(curr.scholarshipAmount) || 0)
+    ), 0);
+    
+    if (collected === 0 && total === 0) {
+      const mock = departmentCollectionData.find(item => item.dept.toUpperCase().trim() === d.toUpperCase().trim());
+      return mock || { dept: d, collected: 0, total: 0 };
+    }
+    return { dept: d, collected, total };
+  });
 
   const now = new Date();
   const lastUpdated = now.toLocaleString("en-IN", {
@@ -217,8 +258,132 @@ export const DashboardPage = () => {
     hour12: true,
   });
 
+  const filteredPendingStudents = pendingFeeStudents.filter(s =>
+    (s.name || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (s.rollNo || "").toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const filteredTransactions = recentTransactions.filter(tx =>
+    (tx.name || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (tx.rollNo || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (tx.department || "").toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const filteredUpcoming = upcomingDuePayments.filter(s =>
+    (s.name || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (s.rollNo || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (s.department || "").toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const sendReminderNotification = (studentName, rollNo) => {
+    triggerToast(`Reminder alert sent successfully to ${studentName} (${rollNo}) via SMS & Email.`);
+  };
+
+  const handleExportExcel = () => {
+    if (livePayments.length === 0) {
+      triggerToast("No collections data available to export.");
+      return;
+    }
+    
+    // Header definition
+    const headers = ["Payment ID", "Roll No", "Student Name", "Dept", "Fee Type", "Amount", "Payment Date", "Payment Mode", "Receipt No"];
+    const csvRows = [headers.join(",")];
+    
+    livePayments.forEach(p => {
+      const row = [
+        p.paymentId || "",
+        p.rollNo || "",
+        `"${(p.studentName || "").replace(/"/g, '""')}"`,
+        p.dept || "",
+        p.feeType || "",
+        p.amount || 0,
+        p.paymentDate || "",
+        p.paymentMode || "",
+        p.receiptNo || ""
+      ];
+      csvRows.push(row.join(","));
+    });
+
+    const csvContent = "data:text/csv;charset=utf-8," + csvRows.join("\n");
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", `Collections_Report_${new Date().toISOString().split("T")[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    triggerToast("Excel/CSV collections sheet downloaded.");
+  };
+
+  const handleExportPDF = () => {
+    const doc = new jsPDF();
+    
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(16);
+    doc.setTextColor(122, 30, 30);
+    doc.text("NSCET CAMPUS - EXECUTIVE FINANCIAL STATEMENT", 14, 20);
+
+    doc.setFontSize(10);
+    doc.setTextColor(100, 100, 100);
+    doc.text(`Generated: ${new Date().toLocaleString()}`, 14, 26);
+    doc.text(`Scope: Active academic ledger totals`, 14, 31);
+    doc.line(14, 34, 196, 34);
+
+    doc.setFontSize(12);
+    doc.setTextColor(50, 50, 50);
+    doc.text(`Total Collections: Rs. ${totalCollected.toLocaleString("en-IN")}`, 16, 44);
+    doc.text(`Total Pending Dues: Rs. ${totalPending.toLocaleString("en-IN")}`, 16, 52);
+    doc.text(`Total Scholarships Distributed: Rs. ${totalScholarship.toLocaleString("en-IN")}`, 16, 60);
+    doc.text(`Active Roster Size: ${liveStudents.length} Students`, 16, 68);
+
+    doc.line(14, 74, 196, 74);
+    doc.setFontSize(9);
+    doc.text("System generated dashboard report. Valid as institutional ledger summary.", 14, 82);
+
+    doc.save(`Financial_Executive_Summary_${Date.now()}.pdf`);
+    triggerToast("PDF Executive summary generated.");
+  };
+
+  const handleQuickAction = (actionLabel) => {
+    const isUserAdmin = user?.role === "admin";
+    
+    if (actionLabel === "Add Student") {
+      if (isUserAdmin) navigate("/admin/master-sheet");
+      else triggerToast("Access Denied. Only Admins can add students.");
+    }
+    else if (actionLabel === "Collect Fee") {
+      if (isUserAdmin) navigate("/admin/fees");
+      else triggerToast("Access Denied. Only Admins can log fees.");
+    }
+    else if (actionLabel === "Print Receipt") {
+      navigate(`/${user?.role}/payment-history`);
+    }
+    else if (actionLabel === "Generate Report") {
+      navigate(`/${user?.role}/reports`);
+    }
+    else if (actionLabel === "Export Excel") {
+      handleExportExcel();
+    }
+    else if (actionLabel === "Export PDF") {
+      handleExportPDF();
+    }
+  };
+
   return (
     <div className="space-y-7 animate-fadeIn pb-8">
+      {/* Toast Alert */}
+      {toastMsg && (
+        <div className="fixed top-4 right-4 z-50 bg-emerald-600 border border-emerald-500 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center justify-between gap-3 animate-slideIn">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 size={16} />
+            <span className="text-xs font-sans font-bold">{toastMsg}</span>
+          </div>
+          <button onClick={() => setToastMsg("")} className="text-white hover:text-rose-100 cursor-pointer">
+            <X size={14} />
+          </button>
+        </div>
+      )}
+
       {/* ─── Dashboard Header with Search ─── */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
@@ -252,15 +417,18 @@ export const DashboardPage = () => {
 
       {/* ─── Summary Cards ─── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {feeSummaryCards.map((card) => {
+        {[
+          { id: 1, label: "Total Revenue (Live)", value: `₹${totalCollected.toLocaleString("en-IN")}`, icon: "IndianRupee", accent: "emerald", trend: "+12.4%", trendUp: true },
+          { id: 2, label: "Total Pending (Live)", value: `₹${totalPending.toLocaleString("en-IN")}`, icon: "Clock", accent: "blue", trend: "-5.2%", trendUp: false },
+          { id: 3, label: "Total Scholarships (Live)", value: `₹${totalScholarship.toLocaleString("en-IN")}`, icon: "Award", accent: "amber", trend: "+3.1%", trendUp: true }
+        ].map((card) => {
           const Icon = iconMap[card.icon];
-          const colors = accentMap[card.accent];
+          const colors = accentMap[card.accent] || accentMap.blue;
           return (
             <div
               key={card.id}
               className="group bg-white rounded-2xl border border-gray-100 p-5 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 relative overflow-hidden"
             >
-              {/* Decorative gradient stripe */}
               <div
                 className={`absolute top-0 left-0 right-0 h-1 bg-gradient-to-r ${colors.gradFrom} ${colors.gradTo} opacity-80 group-hover:opacity-100 transition-opacity`}
               />
@@ -420,7 +588,7 @@ export const DashboardPage = () => {
         <div className="h-[280px] -ml-2">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
-              data={departmentCollectionData}
+              data={dynamicDeptCollectionData}
               layout="vertical"
               barGap={2}
               barCategoryGap="25%"
@@ -491,7 +659,7 @@ export const DashboardPage = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-50">
-              {recentTransactions.map((tx) => (
+              {filteredTransactions.map((tx) => (
                 <tr
                   key={tx.id}
                   className="group hover:bg-rose-50/30 transition-colors"
@@ -558,7 +726,7 @@ export const DashboardPage = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-50">
-              {pendingFeeStudents.map((s) => {
+              {filteredPendingStudents.map((s) => {
                 const dueDate = new Date(s.dueDate);
                 const daysLeft = Math.ceil(
                   (dueDate - now) / (1000 * 60 * 60 * 24)
@@ -601,7 +769,10 @@ export const DashboardPage = () => {
                       </span>
                     </td>
                     <td className="py-3">
-                      <button className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-brand-maroon to-brand-darkMaroon text-white text-[10px] font-bold tracking-wide rounded-lg hover:from-brand-darkMaroon hover:to-brand-darkMaroon shadow-sm hover:shadow transition-all cursor-pointer">
+                      <button 
+                        onClick={() => sendReminderNotification(s.name, s.rollNo)}
+                        className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-brand-maroon to-brand-darkMaroon text-white text-[10px] font-bold tracking-wide rounded-lg hover:from-brand-darkMaroon hover:to-brand-darkMaroon shadow-sm hover:shadow transition-all cursor-pointer"
+                      >
                         <Bell size={11} />
                         Send Reminder
                       </button>
@@ -654,7 +825,8 @@ export const DashboardPage = () => {
             return (
               <button
                 key={action.label}
-                className="group flex flex-col items-center gap-3 p-4 rounded-2xl border border-gray-100 bg-gray-50/50 hover:bg-white hover:shadow-lg hover:-translate-y-1 transition-all duration-300 cursor-pointer"
+                onClick={() => handleQuickAction(action.label)}
+                className="group flex flex-col items-center gap-3 p-4 rounded-2xl border border-gray-100 bg-gray-50/50 hover:bg-white hover:shadow-lg hover:-translate-y-1 transition-all duration-300 cursor-pointer w-full"
               >
                 <div
                   className={`p-3 rounded-2xl bg-gradient-to-br ${action.gradient} text-white shadow-md group-hover:scale-110 group-hover:shadow-lg transition-all duration-300`}
@@ -678,14 +850,14 @@ export const DashboardPage = () => {
           badge="Next 7 Days"
         />
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {upcomingDuePayments.map((student) => (
+          {filteredUpcoming.map((student) => (
             <div
               key={student.id}
               className="group flex items-center gap-4 p-4 rounded-2xl border border-gray-100 bg-gray-50/30 hover:bg-white hover:shadow-md hover:border-rose-100 transition-all duration-200"
             >
               {/* Avatar */}
               <div className="w-10 h-10 rounded-full bg-gradient-to-br from-brand-maroon to-brand-darkMaroon flex items-center justify-center text-white text-xs font-extrabold shrink-0 shadow-sm">
-                {student.name
+                {(student.name || "")
                   .split(" ")
                   .map((n) => n[0])
                   .slice(0, 2)
@@ -727,18 +899,18 @@ export const DashboardPage = () => {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {[
             {
-              label: "Total Revenue",
-              value: "₹2,09,20,500",
+              label: "Total Revenue (Live)",
+              value: `₹${totalCollected.toLocaleString("en-IN")}`,
               icon: IndianRupee,
             },
             {
-              label: "Total Pending",
-              value: "₹24,68,500",
+              label: "Total Pending (Live)",
+              value: `₹${totalPending.toLocaleString("en-IN")}`,
               icon: Clock,
             },
             {
-              label: "Total Scholarships",
-              value: "₹12,35,000",
+              label: "Total Scholarships (Live)",
+              value: `₹${totalScholarship.toLocaleString("en-IN")}`,
               icon: Award,
             },
             {

@@ -21,7 +21,8 @@ import {
   CreditCard,
   LogOut,
   ChevronRight,
-  FileSpreadsheet
+  FileSpreadsheet,
+  History
 } from "lucide-react";
 
 // Nav items configuration and mapping for each role
@@ -30,7 +31,8 @@ const NAV_CONFIG = {
     { label: "Dashboard", icon: LayoutDashboard, path: "/faculty" },
     { label: "Profile", icon: User, path: "/faculty/profile" },
     { label: "Announcement", icon: Megaphone, path: "/faculty/announcement" },
-    { label: "Reports", icon: BarChart3, path: "/faculty/reports" }
+    { label: "Reports", icon: BarChart3, path: "/faculty/reports" },
+    { label: "Payment History", icon: History, path: "/faculty/payment-history" }
   ],
   admin: [
     { label: "Dashboard", icon: LayoutDashboard, path: "/admin" },
@@ -38,6 +40,7 @@ const NAV_CONFIG = {
     { label: "Student & Fee Master", icon: FileSpreadsheet, path: "/admin/master-sheet" },
     { label: "Departments", icon: Building2, path: "/admin/departments" },
     { label: "Fees", icon: CreditCard, path: "/admin/fees" },
+    { label: "Payment History", icon: History, path: "/admin/payment-history" },
     { label: "Notices", icon: Megaphone, path: "/admin/notices" },
     { label: "Reports", icon: BarChart3, path: "/admin/reports" }
   ],

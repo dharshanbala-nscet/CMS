@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { authService } from "../services/authService";
+import api, { setAccessToken } from "../services/api";
 
 const AuthContext = createContext(null);
 
@@ -8,32 +9,33 @@ export const AuthProvider = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  // Check for active session on load
+  // Clear persistent session on page load so user always lands at the login page
   useEffect(() => {
-    const savedUser = localStorage.getItem("nexus_session");
-    if (savedUser) {
-      try {
-        const parsed = JSON.parse(savedUser);
-        setUser(parsed);
-        setIsAuthenticated(true);
-      } catch (e) {
-        localStorage.removeItem("nexus_session");
-      }
-    }
+    localStorage.removeItem("nexus_session");
+    setUser(null);
+    setIsAuthenticated(false);
     setLoading(false);
   }, []);
 
   const login = async (role, email, password) => {
     setLoading(true);
     try {
-      const loggedInUser = await authService.login(role, email, password);
-      setUser(loggedInUser);
+      // Returns { accessToken, user: { id, name, role, ... } }
+      const data = await authService.login(role, email, password);
+      
+      // Store access token in memory
+      setAccessToken(data.accessToken);
+      
+      // Store user metadata (non-sensitive profile) in localStorage
+      setUser(data.user);
       setIsAuthenticated(true);
-      localStorage.setItem("nexus_session", JSON.stringify(loggedInUser));
-      return loggedInUser;
+      localStorage.setItem("nexus_session", JSON.stringify(data.user));
+      
+      return data.user;
     } catch (error) {
       setIsAuthenticated(false);
       setUser(null);
+      setAccessToken(null);
       localStorage.removeItem("nexus_session");
       throw error;
     } finally {
@@ -41,10 +43,18 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const logout = () => {
-    setUser(null);
-    setIsAuthenticated(false);
-    localStorage.removeItem("nexus_session");
+  const logout = async () => {
+    try {
+      // Terminate cookie and revoke token backend-side
+      await api.post("/auth/logout");
+    } catch (err) {
+      console.error("Logout request failed:", err);
+    } finally {
+      setUser(null);
+      setIsAuthenticated(false);
+      setAccessToken(null);
+      localStorage.removeItem("nexus_session");
+    }
   };
 
   return (

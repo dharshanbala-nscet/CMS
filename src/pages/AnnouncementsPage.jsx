@@ -1,4 +1,6 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { useAuth } from "../context/AuthContext";
+import { dataService } from "../services/dataService";
 import {
   Megaphone,
   Bell,
@@ -12,7 +14,6 @@ import {
   Briefcase,
   BookOpen
 } from "lucide-react";
-import { announcementsData } from "../data/announcementsData";
 
 const iconMap = {
   Academic: FileText,
@@ -34,17 +35,30 @@ const getPriorityColor = (priority) => {
 };
 
 export const AnnouncementsPage = () => {
+  const { user } = useAuth();
+  const [notices, setNotices] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [filterType, setFilterType] = useState("All");
 
-  const filteredAnnouncements = announcementsData.filter((announcement) => {
-    const matchesSearch = announcement.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                          announcement.content.toLowerCase().includes(searchQuery.toLowerCase());
+  useEffect(() => {
+    if (user && user.role) {
+      dataService.getNotices(user.role).then((data) => {
+        setNotices(data);
+        setLoading(false);
+      });
+    }
+  }, [user]);
+
+  const filteredAnnouncements = notices.filter((announcement) => {
+    const matchesSearch =
+      (announcement.title || "").toLowerCase().includes(searchQuery.toLowerCase()) || 
+      (announcement.content || "").toLowerCase().includes(searchQuery.toLowerCase());
     const matchesType = filterType === "All" || announcement.type === filterType;
     return matchesSearch && matchesType;
   });
 
-  const unreadCount = announcementsData.filter(a => !a.read).length;
+  const unreadCount = notices.filter(a => !a.read).length;
 
   return (
     <div className="space-y-6 animate-fadeIn pb-8">
@@ -95,7 +109,14 @@ export const AnnouncementsPage = () => {
 
       {/* ─── Announcements List ─── */}
       <div className="space-y-4">
-        {filteredAnnouncements.length > 0 ? (
+        {loading ? (
+          <div className="flex flex-col items-center justify-center py-12 gap-2">
+            <div className="w-8 h-8 border-4 border-brand-maroon border-t-transparent rounded-full animate-spin" />
+            <span className="text-xs font-sans font-semibold text-gray-400 uppercase tracking-wider">
+              Retrieving Notices...
+            </span>
+          </div>
+        ) : filteredAnnouncements.length > 0 ? (
           filteredAnnouncements.map((announcement) => {
             const TypeIcon = iconMap[announcement.type] || Bell;
             return (
@@ -132,11 +153,7 @@ export const AnnouncementsPage = () => {
                         </span>
                         <span className="text-xs font-medium text-gray-400 flex items-center gap-1">
                           <Calendar size={12} />
-                          {new Date(announcement.date).toLocaleDateString('en-IN', {
-                            day: 'numeric',
-                            month: 'short',
-                            year: 'numeric'
-                          })}
+                          {announcement.timestamp}
                         </span>
                       </div>
                     </div>

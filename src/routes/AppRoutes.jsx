@@ -20,6 +20,7 @@ import { PrincipalDashboardPage } from "../pages/PrincipalDashboardPage";
 import { StudentsDirectoryPage } from "../pages/StudentsDirectoryPage";
 import { AdminProfilePage } from "../pages/AdminProfilePage";
 import { PrincipalProfilePage } from "../pages/PrincipalProfilePage";
+import { PaymentHistoryPage } from "../pages/PaymentHistoryPage";
 
 // Protected Route wrapper component
 const ProtectedRoute = ({ allowedRoles }) => {
@@ -105,6 +106,17 @@ export const AppRoutes = () => {
                     subTitle="Generate statistical student metrics"
                   >
                     <ReportsPage />
+                  </DashboardLayout>
+                }
+              />
+              <Route
+                path="payment-history"
+                element={
+                  <DashboardLayout
+                    pageTitle="Payment History"
+                    subTitle="Global student transaction registry"
+                  >
+                    <PaymentHistoryPage readOnly={true} />
                   </DashboardLayout>
                 }
               />
@@ -296,6 +308,17 @@ export const AppRoutes = () => {
                     subTitle="Tuition invoices, templates, and balance sheets"
                   >
                     <FeesPage />
+                  </DashboardLayout>
+                }
+              />
+              <Route
+                path="payment-history"
+                element={
+                  <DashboardLayout
+                    pageTitle="Payment History"
+                    subTitle="Global student transaction registry"
+                  >
+                    <PaymentHistoryPage />
                   </DashboardLayout>
                 }
               />

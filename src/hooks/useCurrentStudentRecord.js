@@ -4,7 +4,7 @@ import { studentMasterService } from "../services/studentMasterService";
 
 /**
  * Custom React hook to retrieve the current logged-in student's record
- * from the unified studentMasterData source.
+ * from the backend API.
  * 
  * Returns: { record, loading, notFound }
  */
@@ -26,12 +26,8 @@ export const useCurrentStudentRecord = () => {
     setLoading(true);
     setNotFound(false);
 
-    studentMasterService.getStudentMasterRecords()
-      .then((records) => {
-        const studentRow = records.find(
-          (r) => (r.rollNo || "").trim().toLowerCase() === (user.rollNo || "").trim().toLowerCase()
-        );
-
+    studentMasterService.getStudentRecordByRollNo(user.rollNo)
+      .then((studentRow) => {
         if (studentRow) {
           setRecord(studentRow);
           setNotFound(false);

@@ -85,8 +85,7 @@ export const departmentCollectionData = [
   { dept: "CIVIL", collected: 2420000, total: 2800000 },
   { dept: "EEE", collected: 2180000, total: 2500000 },
   { dept: "IT", collected: 1950000, total: 2200000 },
-  { dept: "AIDS", collected: 1680000, total: 2000000 },
-  { dept: "MBA", collected: 1240000, total: 1500000 },
+  { dept: "AI&DS", collected: 1680000, total: 2000000 },
 ];
 
 export const recentTransactions = [
