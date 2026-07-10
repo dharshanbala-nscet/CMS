@@ -22,7 +22,8 @@ import {
   LogOut,
   ChevronRight,
   FileSpreadsheet,
-  History
+  History,
+  Bell
 } from "lucide-react";
 
 // Nav items configuration and mapping for each role
@@ -32,7 +33,8 @@ const NAV_CONFIG = {
     { label: "Profile", icon: User, path: "/faculty/profile" },
     { label: "Announcement", icon: Megaphone, path: "/faculty/announcement" },
     { label: "Reports", icon: BarChart3, path: "/faculty/reports" },
-    { label: "Payment History", icon: History, path: "/faculty/payment-history" }
+    { label: "Payment History", icon: History, path: "/faculty/payment-history" },
+    { label: "Send Reminders", icon: Bell, path: "/faculty/reminders" }
   ],
   admin: [
     { label: "Dashboard", icon: LayoutDashboard, path: "/admin" },
@@ -40,7 +42,11 @@ const NAV_CONFIG = {
     { label: "Student & Fee Master", icon: FileSpreadsheet, path: "/admin/master-sheet" },
     { label: "Departments", icon: Building2, path: "/admin/departments" },
     { label: "Fees", icon: CreditCard, path: "/admin/fees" },
+    { label: "Fee Structures", icon: FileText, path: "/admin/fee-structures" },
     { label: "Payment History", icon: History, path: "/admin/payment-history" },
+    { label: "Student Ledger", icon: Users, path: "/admin/student-ledger" },
+    { label: "Department Dues", icon: Building2, path: "/admin/dept-dues" },
+    { label: "Send Reminders", icon: Bell, path: "/admin/reminders" },
     { label: "Notices", icon: Megaphone, path: "/admin/notices" },
     { label: "Reports", icon: BarChart3, path: "/admin/reports" }
   ],
@@ -161,6 +167,14 @@ export const DashboardLayout = ({ children, pageTitle, subTitle }) => {
 
       {/* Main Content Area */}
       <main className="flex-1 flex flex-col min-w-0 overflow-hidden">
+        {/* NSCET College Header Banner */}
+        <div className="w-full bg-white border-b border-gray-150 shrink-0 p-1 flex justify-center shadow-sm">
+          <img 
+            src="/nscet-header.png" 
+            alt="NSCET Header Banner" 
+            className="h-28 w-full object-contain max-w-5xl"
+          />
+        </div>
         {/* Top Header of Main Area */}
         <header className="bg-white border-b border-gray-100 py-6 px-8 flex justify-between items-center shrink-0">
           <div>

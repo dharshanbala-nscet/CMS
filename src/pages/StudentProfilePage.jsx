@@ -1,4 +1,7 @@
-import React from "react";
+import React, { useEffect, useState, useMemo } from "react";
+import { useAuth } from "../context/AuthContext";
+import { useFeeData } from "../context/FeeDataContext";
+import { dataService } from "../services/dataService";
 import {
   User,
   GraduationCap,
@@ -30,8 +33,9 @@ import {
   CalendarDays,
   MessageSquareText,
   Zap,
+  Bell,
+  X
 } from "lucide-react";
-import { studentProfileData, feePaymentHistory } from "../data/studentProfileData";
 
 // ─── Status Badge ────────────────────────────────────────────
 const StatusBadge = ({ status }) => {
@@ -45,9 +49,9 @@ const StatusBadge = ({ status }) => {
   };
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wide border ${styles[status]}`}
+      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wide border ${styles[status] || styles.Pending}`}
     >
-      <span className={`w-1.5 h-1.5 rounded-full ${dots[status]}`} />
+      <span className={`w-1.5 h-1.5 rounded-full ${dots[status] || dots.Pending}`} />
       {status}
     </span>
   );
@@ -88,7 +92,7 @@ const FeeRow = ({ label, amount, type = "normal" }) => {
     <div className="flex items-center justify-between py-2.5 border-b border-gray-50 last:border-0 hover:bg-rose-50/20 -mx-2 px-2 rounded-lg transition-colors">
       <span className="text-xs font-semibold text-gray-500">{label}</span>
       <span className={`text-sm font-bold ${colorMap[type]}`}>
-        ₹{amount.toLocaleString("en-IN")}
+        ₹{(amount || 0).toLocaleString("en-IN")}
       </span>
     </div>
   );
@@ -98,7 +102,7 @@ const FeeRow = ({ label, amount, type = "normal" }) => {
 const SectionCard = ({ icon: Icon, title, badge, gradient, children }) => (
   <div className="bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-shadow duration-200 overflow-hidden">
     {/* Gradient top stripe */}
-      <div className={`h-1 bg-gradient-to-r ${gradient}`} />
+    <div className={`h-1 bg-gradient-to-r ${gradient}`} />
     <div className="p-6">
       <div className="flex items-center justify-between mb-5">
         <div className="flex items-center gap-2.5">
@@ -122,22 +126,113 @@ const SectionCard = ({ icon: Icon, title, badge, gradient, children }) => (
   </div>
 );
 
-// ═══════════════════════════════════════════════════════════════
-// ███  STUDENT PROFILE PAGE  ███
-// ═══════════════════════════════════════════════════════════════
 export const StudentProfilePage = () => {
-  const s = studentProfileData;
+  const { user } = useAuth();
+  const { students, payments, loading: dataLoading } = useFeeData();
 
-  const quotaLabel =
-    s.quotaGroupId === 1 ? "Convener" : s.quotaGroupId === 2 ? "Management" : "Other";
+  const [reminders, setReminders] = useState([]);
 
-  // Calculate totals for summary
-  const totalPaid = s.paidAmount;
-  const totalPending = s.pendingTuition + s.pendingOther + s.pendingBus;
-  const paymentPercentage = Math.round((totalPaid / s.total) * 100);
+  // Lookup actual student record
+  const s = useMemo(() => {
+    if (!students || !user?.rollNo) return null;
+    return students.find(
+      (student) => (student.rollNo || "").trim().toLowerCase() === (user.rollNo || "").trim().toLowerCase()
+    );
+  }, [students, user]);
+
+  // Load reminders
+  useEffect(() => {
+    if (user?.rollNo) {
+      dataService.getStudentReminders(user.rollNo)
+        .then(data => setReminders(data))
+        .catch(err => console.error("Profile page reminders error:", err));
+    }
+  }, [user]);
+
+  const handleDismissReminder = async (id) => {
+    try {
+      await dataService.dismissReminder(id);
+      setReminders(prev => prev.filter(r => r.id !== id));
+    } catch (e) {
+      console.error("Failed to dismiss reminder:", e);
+    }
+  };
+
+  // Filter payments for this specific student
+  const studentPayments = useMemo(() => {
+    if (!payments || !user?.rollNo) return [];
+    return payments
+      .filter((p) => (p.rollNo || "").trim().toLowerCase() === (user.rollNo || "").trim().toLowerCase())
+      .sort((a, b) => new Date(b.paymentDate) - new Date(a.paymentDate));
+  }, [payments, user]);
+
+  if (dataLoading || !students.length) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[400px] gap-2 font-serif">
+        <div className="w-8 h-8 border-4 border-brand-maroon border-t-transparent rounded-full animate-spin" />
+        <span className="text-xs font-sans font-semibold text-gray-450 uppercase tracking-widest">
+          Loading Profile Ledger...
+        </span>
+      </div>
+    );
+  }
+
+  if (!s) {
+    return (
+      <div className="bg-white rounded-2xl border border-rose-100 p-8 shadow-sm flex flex-col items-center text-center justify-center min-h-[300px] animate-fadeIn font-serif">
+        <div className="w-12 h-12 rounded-full bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-600 mb-4">
+          <AlertCircle size={24} />
+        </div>
+        <h3 className="font-bold text-lg text-gray-800 tracking-wide mb-1">
+          Profile Record Not Synced
+        </h3>
+        <p className="text-xs text-gray-505 font-sans font-semibold max-w-md leading-relaxed">
+          We could not load your corresponding registration profile details. Please contact the administrator.
+        </p>
+      </div>
+    );
+  }
+
+  const quotaLabel = s.quota || "Convener";
+  const totalPaid = s.paidAmount || 0;
+  const totalPending = s.toBePaid || 0;
+  const paymentPercentage = s.total > 0 ? Math.round((totalPaid / s.total) * 100) : 0;
 
   return (
     <div className="space-y-7 animate-fadeIn pb-8">
+      
+      {/* ─── Active Due Reminders Alerts ─── */}
+      {reminders.length > 0 && (
+        <div className="space-y-3 font-serif">
+          {reminders.map((r) => (
+            <div 
+              key={r.id} 
+              className="bg-rose-50 border border-rose-100 p-4.5 rounded-2xl shadow-sm flex items-start justify-between gap-4 animate-fadeIn"
+            >
+              <div className="flex gap-3">
+                <div className="p-2.5 bg-brand-maroon text-white rounded-xl shrink-0">
+                  <Bell size={18} className="animate-bounce" />
+                </div>
+                <div className="font-sans text-xs">
+                  <h4 className="font-bold text-brand-maroon text-sm mb-0.5 font-serif">{r.title}</h4>
+                  <p className="text-gray-650 leading-relaxed font-semibold">{r.message}</p>
+                  <span className="text-[10px] text-gray-400 font-bold block mt-1.5">
+                    Posted: {new Date(r.created_at).toLocaleDateString()}
+                  </span>
+                </div>
+              </div>
+              <button 
+                onClick={() => handleDismissReminder(r.id)}
+                className="p-1 text-gray-400 hover:text-brand-maroon hover:bg-rose-100/50 rounded-lg cursor-pointer"
+                title="Dismiss alert"
+              >
+                <X size={16} />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* ─── Profile Hero Card ─── */}
       <div className="bg-gradient-to-r from-brand-maroon via-brand-darkMaroon to-brand-darkMaroon rounded-2xl p-6 shadow-lg relative overflow-hidden">
         {/* Background Pattern */}
@@ -148,8 +243,8 @@ export const StudentProfilePage = () => {
 
         <div className="relative flex flex-col sm:flex-row items-start sm:items-center gap-5">
           {/* Avatar */}
-          <div className="w-20 h-20 rounded-2xl bg-white/15 backdrop-blur-sm border-2 border-white/30 flex items-center justify-center text-white text-2xl font-extrabold shadow-xl">
-            {s.studentName
+          <div className="w-20 h-20 rounded-2xl bg-white/15 backdrop-blur-sm border-2 border-white/30 flex items-center justify-center text-white text-2xl font-extrabold shadow-xl font-sans">
+            {(s.studentName || "ST")
               .split(" ")
               .map((n) => n[0])
               .slice(0, 2)
@@ -161,7 +256,7 @@ export const StudentProfilePage = () => {
             <h2 className="text-xl font-extrabold text-white tracking-wide mb-1">
               {s.studentName}
             </h2>
-            <div className="flex flex-wrap items-center gap-2 mb-3">
+            <div className="flex flex-wrap items-center gap-2 mb-3 font-sans">
               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/15 text-white text-[10px] font-bold tracking-wide backdrop-blur-sm border border-white/10">
                 <Hash size={10} />
                 {s.rollNo}
@@ -176,12 +271,12 @@ export const StudentProfilePage = () => {
               </span>
             </div>
             <p className="text-xs text-rose-200 font-medium">
-              {s.admissionType} · Community: {s.community} · Father: {s.fatherName}
+              {s.admissionType || "Regular"} · Community: {s.community || "—"} · Father: {s.fatherName || "—"}
             </p>
           </div>
 
           {/* Payment Progress Ring */}
-          <div className="shrink-0 bg-white/10 backdrop-blur-sm rounded-2xl p-4 border border-white/10 text-center">
+          <div className="shrink-0 bg-white/10 backdrop-blur-sm rounded-2xl p-4 border border-white/10 text-center font-sans">
             <div className="relative w-16 h-16 mx-auto mb-2">
               <svg className="w-16 h-16 -rotate-90" viewBox="0 0 64 64">
                 <circle
@@ -215,32 +310,32 @@ export const StudentProfilePage = () => {
       </div>
 
       {/* ─── Quick Stats Cards ─── */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 font-sans">
         {[
           {
             label: "Total Fee",
-            value: `₹${s.total.toLocaleString("en-IN")}`,
+            value: `₹${(s.total || 0).toLocaleString("en-IN")}`,
             icon: CircleDollarSign,
             color: "from-brand-maroon to-brand-darkMaroon",
             textColor: "text-brand-maroon",
           },
           {
             label: "Paid Amount",
-            value: `₹${s.paidAmount.toLocaleString("en-IN")}`,
+            value: `₹${(s.paidAmount || 0).toLocaleString("en-IN")}`,
             icon: ArrowUpCircle,
             color: "from-emerald-500 to-emerald-600",
             textColor: "text-emerald-600",
           },
           {
             label: "Balance",
-            value: `₹${s.balanceAmount.toLocaleString("en-IN")}`,
+            value: `₹${(s.toBePaid || 0).toLocaleString("en-IN")}`,
             icon: ArrowDownCircle,
             color: "from-red-500 to-red-600",
             textColor: "text-red-600",
           },
           {
             label: "Scholarship",
-            value: `₹${s.scholarshipAmount.toLocaleString("en-IN")}`,
+            value: `₹${(s.scholarshipAmount || 0).toLocaleString("en-IN")}`,
             icon: Award,
             color: "from-violet-500 to-violet-600",
             textColor: "text-violet-600",
@@ -262,10 +357,10 @@ export const StudentProfilePage = () => {
                   <StatIcon size={16} strokeWidth={1.8} />
                 </div>
                 <div>
-                  <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest">
+                  <p className="text-[9px] font-bold text-gray-405 uppercase tracking-widest">
                     {stat.label}
                   </p>
-                  <p className={`text-lg font-extrabold ${stat.textColor}`}>
+                  <p className={`text-base font-extrabold ${stat.textColor}`}>
                     {stat.value}
                   </p>
                 </div>
@@ -288,18 +383,13 @@ export const StudentProfilePage = () => {
           >
             <div className="space-y-0">
               <InfoRow icon={UserCircle} label="Student Name" value={s.studentName} />
-              <InfoRow icon={Hash} label="Roll Number" value={s.rollNo} highlight="text-brand-maroon" />
+              <InfoRow icon={Hash} label="Roll Number" value={s.rollNo} highlight="text-brand-maroon font-bold font-mono" />
               <InfoRow icon={Building2} label="Department" value={s.dept} />
               <InfoRow icon={Bookmark} label="Quota" value={s.quota} />
               <InfoRow icon={GraduationCap} label="Admission Type" value={s.admissionType} />
               <InfoRow icon={Shield} label="Community" value={s.community} />
               <InfoRow icon={Users} label="Father Name" value={s.fatherName} />
-              <InfoRow icon={Phone} label="Phone" value={s.phone} highlight="text-brand-maroon" />
-              <InfoRow
-                icon={Bookmark}
-                label="Quota Group"
-                value={`${quotaLabel} (ID: ${s.quotaGroupId})`}
-              />
+              <InfoRow icon={Phone} label="Phone" value={s.phone} highlight="text-brand-maroon font-semibold" />
             </div>
           </SectionCard>
 
@@ -358,12 +448,8 @@ export const StudentProfilePage = () => {
                 amount={s.scholarshipAmount}
                 type="scholarship"
               />
-              <FeeRow
-                label="Anna University Registration (1st Year)"
-                amount={s.annaUniversityRegistration}
-              />
               <FeeRow label="Bus Fee" amount={s.busFee} />
-              <FeeRow label="Activity Amount" amount={s.activityAmount} />
+              <FeeRow label="Activity Amount" amount={s.activityAmt} />
 
               {/* Divider */}
               <div className="my-2 border-t-2 border-dashed border-gray-200" />
@@ -373,12 +459,11 @@ export const StudentProfilePage = () => {
                   Total Fee
                 </span>
                 <span className="text-lg font-extrabold text-gray-900">
-                  ₹{s.total.toLocaleString("en-IN")}
+                  ₹{(s.total || 0).toLocaleString("en-IN")}
                 </span>
               </div>
 
               <FeeRow label="Paid Amount" amount={s.paidAmount} type="paid" />
-              <FeeRow label="Balance Amount" amount={s.balanceAmount} type="pending" />
               <FeeRow label="Fine Amount" amount={s.fineAmount} />
 
               {/* To Be Paid Highlight */}
@@ -388,7 +473,7 @@ export const StudentProfilePage = () => {
                   To Be Paid
                 </span>
                 <span className="text-lg font-extrabold text-red-600">
-                  ₹{s.toBePaid.toLocaleString("en-IN")}
+                  ₹{(s.toBePaid || 0).toLocaleString("en-IN")}
                 </span>
               </div>
             </div>
@@ -401,7 +486,7 @@ export const StudentProfilePage = () => {
             badge="Outstanding"
             gradient="from-amber-500 to-amber-600"
           >
-            <div className="grid grid-cols-3 gap-3 mb-4">
+            <div className="grid grid-cols-3 gap-3 mb-4 font-sans text-xs">
               {[
                 { label: "Tuition Pending", value: s.pendingTuition, color: "red" },
                 { label: "Other Pending", value: s.pendingOther, color: "amber" },
@@ -411,10 +496,10 @@ export const StudentProfilePage = () => {
                   key={item.label}
                   className={`p-3 rounded-xl bg-${item.color}-50 border border-${item.color}-100 text-center`}
                 >
-                  <p className="text-lg font-extrabold text-gray-800">
-                    ₹{item.value.toLocaleString("en-IN")}
+                  <p className="text-base font-extrabold text-gray-800">
+                    ₹{(item.value || 0).toLocaleString("en-IN")}
                   </p>
-                  <p className="text-[9px] font-bold text-gray-400 uppercase tracking-wider mt-0.5">
+                  <p className="text-[9px] font-bold text-gray-405 uppercase tracking-wider mt-0.5">
                     {item.label}
                   </p>
                 </div>
@@ -426,7 +511,7 @@ export const StudentProfilePage = () => {
                 Total Pending
               </span>
               <span className="text-lg font-extrabold text-amber-700">
-                ₹{totalPending.toLocaleString("en-IN")}
+                ₹{(totalPending || 0).toLocaleString("en-IN")}
               </span>
             </div>
           </SectionCard>
@@ -435,11 +520,11 @@ export const StudentProfilePage = () => {
           <SectionCard
             icon={Receipt}
             title="Payment History"
-            badge={`${feePaymentHistory.length} Records`}
+            badge={`${studentPayments.length} Records`}
             gradient="from-violet-500 to-violet-600"
           >
             <div className="overflow-x-auto">
-              <table className="w-full text-left">
+              <table className="w-full text-left font-sans text-xs">
                 <thead>
                   <tr className="border-b border-gray-100">
                     {["Receipt No", "Date", "Description", "Amount", "Mode", "Status"].map(
@@ -454,34 +539,42 @@ export const StudentProfilePage = () => {
                     )}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-50">
-                  {feePaymentHistory.map((tx) => (
-                    <tr
-                      key={tx.id}
-                      className="group hover:bg-rose-50/20 transition-colors"
-                    >
-                      <td className="py-2.5 pr-3 text-[11px] font-bold text-brand-maroon tracking-wide">
-                        {tx.receiptNo}
-                      </td>
-                      <td className="py-2.5 pr-3 text-[11px] font-medium text-gray-500">
-                        {tx.date}
-                      </td>
-                      <td className="py-2.5 pr-3 text-[11px] font-semibold text-gray-700 max-w-[180px] truncate">
-                        {tx.description}
-                      </td>
-                      <td className="py-2.5 pr-3 text-[11px] font-bold text-emerald-600">
-                        ₹{tx.amount.toLocaleString("en-IN")}
-                      </td>
-                      <td className="py-2.5 pr-3">
-                        <span className="text-[10px] font-bold text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded uppercase">
-                          {tx.mode}
-                        </span>
-                      </td>
-                      <td className="py-2.5">
-                        <StatusBadge status={tx.status} />
+                <tbody className="divide-y divide-gray-50 font-semibold">
+                  {studentPayments.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="py-6 text-center text-gray-450 italic font-sans">
+                        No payments recorded yet.
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    studentPayments.map((tx) => (
+                      <tr
+                        key={tx.paymentId}
+                        className="group hover:bg-rose-50/20 transition-colors"
+                      >
+                        <td className="py-2.5 pr-3 text-[11px] font-bold text-brand-maroon tracking-wide">
+                          {tx.receiptNo}
+                        </td>
+                        <td className="py-2.5 pr-3 text-[11px] font-medium text-gray-550">
+                          {tx.paymentDate}
+                        </td>
+                        <td className="py-2.5 pr-3 text-[11px] font-semibold text-gray-700 max-w-[180px] truncate">
+                          {tx.feeType}
+                        </td>
+                        <td className="py-2.5 pr-3 text-[11px] font-bold text-emerald-600">
+                          ₹{tx.amount.toLocaleString("en-IN")}
+                        </td>
+                        <td className="py-2.5 pr-3">
+                          <span className="text-[10px] font-bold text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded uppercase">
+                            {tx.paymentMode}
+                          </span>
+                        </td>
+                        <td className="py-2.5">
+                          <StatusBadge status="Paid" />
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>

@@ -70,7 +70,96 @@ export const dataService = {
       throw new Error(msg);
     }
   },
+  /**
+   * Fetch standard college fee structures.
+   */
+  getFeeStructures: async () => {
+    try {
+      const response = await api.get("/fee-structures");
+      return response.data;
+    } catch (error) {
+      console.error("Failed to fetch fee structures:", error);
+      throw error;
+    }
+  },
 
+  /**
+   * Modify standard college fee configuration.
+   */
+  updateFeeStructure: async (id, data) => {
+    try {
+      const response = await api.put(`/fee-structures/${id}`, data);
+      return response.data;
+    } catch (error) {
+      const msg = error.response?.data?.error || "Failed to update fee structure.";
+      throw new Error(msg);
+    }
+  },
+
+  /**
+   * Create or upsert standard fee configuration.
+   */
+  saveFeeStructure: async (data) => {
+    try {
+      const response = await api.post("/fee-structures", data);
+      return response.data;
+    } catch (error) {
+      const msg = error.response?.data?.error || "Failed to save fee structure.";
+      throw new Error(msg);
+    }
+  },
+
+  /**
+   * Apply a standard fee template to all matching student records in the database.
+   */
+  applyFeeStructure: async (id) => {
+    try {
+      const response = await api.post("/fee-structures/apply", { id });
+      return response.data;
+    } catch (error) {
+      const msg = error.response?.data?.error || "Failed to apply fee structure.";
+      throw new Error(msg);
+    }
+  },
+
+  /**
+   * Retrieve active reminders for a logged-in student.
+   */
+  getStudentReminders: async (rollNo) => {
+    try {
+      const response = await api.get(`/reminders/student/${rollNo}`);
+      return response.data;
+    } catch (error) {
+      console.error("Failed to load reminders:", error);
+      throw error;
+    }
+  },
+
+  /**
+   * Send a new due reminder notice.
+   */
+  sendReminder: async (rollNo, title, message) => {
+    try {
+      const response = await api.post("/reminders", { rollNo, title, message });
+      return response.data;
+    } catch (error) {
+      const msg = error.response?.data?.error || "Failed to send reminder.";
+      throw new Error(msg);
+    }
+  },
+
+  /**
+   * Mark a student reminder as dismissed/read.
+   */
+  dismissReminder: async (id) => {
+    try {
+      const response = await api.put(`/reminders/${id}/read`);
+      return response.data;
+    } catch (error) {
+      console.error("Failed to dismiss reminder:", error);
+      throw error;
+    }
+  },
   /**
    * Get KPI metrics list for the given role.
    */

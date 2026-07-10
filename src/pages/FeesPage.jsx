@@ -2,6 +2,7 @@ import React, { useEffect, useState, useMemo } from "react";
 import { useAuth } from "../context/AuthContext";
 import { useFeeData } from "../context/FeeDataContext";
 import { jsPDF } from "jspdf";
+import { dataService } from "../services/dataService";
 import {
   Search,
   Filter,
@@ -15,7 +16,8 @@ import {
   CreditCard,
   History,
   X,
-  Plus
+  Plus,
+  Bell
 } from "lucide-react";
 
 export const FeesPage = () => {
@@ -24,6 +26,25 @@ export const FeesPage = () => {
   const isFaculty = user?.role === "faculty";
 
   const { students, payments, loading, recordPayment } = useFeeData();
+
+  const [reminders, setReminders] = useState([]);
+
+  useEffect(() => {
+    if (isStudent && user?.rollNo) {
+      dataService.getStudentReminders(user.rollNo)
+        .then(data => setReminders(data))
+        .catch(err => console.error("Reminders load error:", err));
+    }
+  }, [isStudent, user]);
+
+  const handleDismissReminder = async (id) => {
+    try {
+      await dataService.dismissReminder(id);
+      setReminders(prev => prev.filter(r => r.id !== id));
+    } catch (e) {
+      console.error("Failed to dismiss reminder:", e);
+    }
+  };
 
   // Student specific record lookup from context
   const record = useMemo(() => {
@@ -158,14 +179,19 @@ export const FeesPage = () => {
     doc.text("Ledger Amount (INR)", 145, 107);
     doc.line(20, 110, 190, 110);
 
-    const feeItems = [
-      { label: "Tuition Fees", val: student.tuitionFees },
-      { label: "Other Fees", val: student.otherFees },
-      { label: "Bus Fee", val: student.busFee },
-      { label: "Activity Amount", val: student.activityAmt },
-      { label: "Previous Pending Ledger Balance", val: student.previousPending },
-      { label: "Scholarship Concession (Deducted)", val: -Math.abs(student.scholarshipAmount || 0) }
-    ];
+    const feeItems = [];
+    feeItems.push({ label: "Tuition Fees", val: student.tuitionFees || 0 });
+    if (!isStudent) {
+      feeItems.push({ label: "Uniform Fee", val: student.uniformFee || 0 });
+      feeItems.push({ label: "Sports Uniform Fee", val: student.sportsUniformFee || 0 });
+      feeItems.push({ label: "Exam Fee", val: student.examFee || 0 });
+    } else {
+      feeItems.push({ label: "Other Fees", val: student.otherFees || 0 });
+    }
+    feeItems.push({ label: "Bus Fee", val: student.busFee || 0 });
+    feeItems.push({ label: "Activity Amount", val: student.activityAmt || 0 });
+    feeItems.push({ label: "Previous Pending Ledger Balance", val: student.previousPending || 0 });
+    feeItems.push({ label: "Scholarship Concession (Deducted)", val: -Math.abs(student.scholarshipAmount || 0) });
 
     let rowY = 118;
     feeItems.forEach((item) => {
@@ -305,6 +331,38 @@ export const FeesPage = () => {
 
     return (
       <div className="space-y-6 animate-fadeIn font-serif">
+        {/* Active Due Reminders Banner */}
+        {reminders.length > 0 && (
+          <div className="space-y-3">
+            {reminders.map((r) => (
+              <div 
+                key={r.id} 
+                className="bg-rose-50 border border-rose-100 p-4.5 rounded-2xl shadow-sm flex items-start justify-between gap-4 animate-fadeIn"
+              >
+                <div className="flex gap-3">
+                  <div className="p-2.5 bg-brand-maroon text-white rounded-xl shrink-0">
+                    <Bell size={18} className="animate-bounce" />
+                  </div>
+                  <div className="font-sans text-xs">
+                    <h4 className="font-bold text-brand-maroon text-sm mb-0.5 font-serif">{r.title}</h4>
+                    <p className="text-gray-650 leading-relaxed font-semibold">{r.message}</p>
+                    <span className="text-[10px] text-gray-400 font-bold block mt-1.5">
+                      Posted: {new Date(r.created_at).toLocaleDateString()}
+                    </span>
+                  </div>
+                </div>
+                <button 
+                  onClick={() => handleDismissReminder(r.id)}
+                  className="p-1 text-gray-400 hover:text-brand-maroon hover:bg-rose-100/50 rounded-lg cursor-pointer"
+                  title="Dismiss alert"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
         {/* Personal Financial Summary cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="bg-white rounded-2xl border border-gray-150 p-4 shadow-sm flex items-center gap-4">
@@ -636,14 +694,14 @@ export const FeesPage = () => {
                           ₹{student.toBePaid.toLocaleString()}
                         </td>
                         <td className="p-3 text-right">
-                          <div className="text-[9px] font-sans text-gray-400 leading-tight">
-                            Tuition: <span className="font-bold text-gray-700 font-mono">₹{student.pendingTuition.toLocaleString()}</span>
+                          <div className="text-[11.5px] font-sans text-gray-500 leading-normal">
+                            Tuition: <span className="font-bold text-gray-750 font-mono">₹{student.pendingTuition.toLocaleString()}</span>
                           </div>
-                          <div className="text-[9px] font-sans text-gray-400 leading-tight mt-0.5">
-                            Other: <span className="font-bold text-gray-700 font-mono">₹{student.pendingOther.toLocaleString()}</span>
+                          <div className="text-[11.5px] font-sans text-gray-500 leading-normal mt-0.5">
+                            Other: <span className="font-bold text-gray-750 font-mono">₹{student.pendingOther.toLocaleString()}</span>
                           </div>
-                          <div className="text-[9px] font-sans text-gray-400 leading-tight mt-0.5">
-                            Bus: <span className="font-bold text-gray-700 font-mono">₹{student.pendingBus.toLocaleString()}</span>
+                          <div className="text-[11.5px] font-sans text-gray-500 leading-normal mt-0.5">
+                            Bus: <span className="font-bold text-gray-750 font-mono">₹{student.pendingBus.toLocaleString()}</span>
                           </div>
                         </td>
                         <td className="p-3 text-center">
@@ -755,7 +813,9 @@ export const FeesPage = () => {
                         className="w-full px-3 py-2 border border-gray-200 rounded-lg font-bold text-gray-700 bg-white focus:outline-none focus:border-brand-maroon cursor-pointer"
                       >
                         <option value="Tuition Fees">Tuition Fees</option>
-                        <option value="Other Fees">Other Fees</option>
+                        <option value="Uniform Fee">Uniform Fee</option>
+                        <option value="Sports Uniform Fee">Sports Uniform Fee</option>
+                        <option value="Exam Fee">Exam Fee</option>
                         <option value="Bus Fee">Bus Fee</option>
                         <option value="Activity Amount">Activity Amount</option>
                         <option value="Previous Pending">Previous Pending</option>

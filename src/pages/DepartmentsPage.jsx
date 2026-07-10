@@ -13,8 +13,39 @@ import {
   Trash2,
   X,
   Loader2,
-  AlertCircle
+  AlertCircle,
+  Cpu,
+  Globe,
+  BrainCircuit,
+  Radio,
+  Zap,
+  HardHat,
+  Settings
 } from "lucide-react";
+
+const getDeptIcon = (code) => {
+  const cleanCode = (code || "").trim().toUpperCase();
+  switch (cleanCode) {
+    case "CSE":
+      return <Cpu size={22} className="stroke-[1.8]" />;
+    case "IT":
+      return <Globe size={22} className="stroke-[1.8]" />;
+    case "AI&DS":
+    case "AIDS":
+    case "AI AND DS":
+      return <BrainCircuit size={22} className="stroke-[1.8]" />;
+    case "ECE":
+      return <Radio size={22} className="stroke-[1.8]" />;
+    case "EEE":
+      return <Zap size={22} className="stroke-[1.8]" />;
+    case "CIVIL":
+      return <HardHat size={22} className="stroke-[1.8]" />;
+    case "MECH":
+      return <Settings size={22} className="stroke-[1.8]" />;
+    default:
+      return <Building2 size={22} className="stroke-[1.8]" />;
+  }
+};
 
 export const DepartmentsPage = () => {
   const { user } = useAuth();
@@ -30,6 +61,13 @@ export const DepartmentsPage = () => {
   const [modalError, setModalError] = useState("");
   const [editingDeptId, setEditingDeptId] = useState(null);
   const [deleteConfirmation, setDeleteConfirmation] = useState({ isOpen: false, dept: null });
+  const [activeMenuId, setActiveMenuId] = useState(null);
+
+  useEffect(() => {
+    const closeMenus = () => setActiveMenuId(null);
+    window.addEventListener("click", closeMenus);
+    return () => window.removeEventListener("click", closeMenus);
+  }, []);
 
   // Form Fields
   const [code, setCode] = useState("");
@@ -206,17 +244,51 @@ export const DepartmentsPage = () => {
             <div key={dept.id || dept.code} className="bg-white rounded-2xl border border-gray-150 shadow-sm hover:shadow-md hover:border-brand-maroon/30 transition-all p-6 group">
               <div className="flex justify-between items-start mb-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-brand-maroon to-brand-darkMaroon flex items-center justify-center text-white font-extrabold shadow-sm">
-                    {dept.code}
+                  <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-brand-maroon to-brand-darkMaroon flex items-center justify-center text-white shadow-sm shrink-0">
+                    {getDeptIcon(dept.code)}
                   </div>
                   <div>
-                    <h3 className="text-lg font-bold text-gray-800">{dept.name}</h3>
-                    <p className="text-xs font-semibold text-gray-500 font-sans">HOD: <span className="text-gray-700 font-serif">{dept.hod}</span></p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-base sm:text-lg font-bold text-gray-800 leading-tight">{dept.name}</h3>
+                      <span className="text-[10px] font-sans font-bold text-brand-maroon bg-rose-50 border border-rose-100/50 px-2.5 py-0.5 rounded-lg shrink-0">
+                        {dept.code}
+                      </span>
+                    </div>
+                    <p className="text-xs font-semibold text-gray-505 font-sans mt-1">HOD: <span className="text-gray-700 font-serif">{dept.hod}</span></p>
                   </div>
                 </div>
-                <button className="text-gray-400 hover:text-gray-700 p-1 cursor-pointer">
-                  <MoreVertical size={18} />
-                </button>
+                <div className="relative">
+                  <button 
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setActiveMenuId(activeMenuId === dept.id ? null : dept.id);
+                    }}
+                    className="text-gray-400 hover:text-gray-700 p-1.5 hover:bg-gray-50 rounded-lg transition-colors cursor-pointer"
+                  >
+                    <MoreVertical size={18} />
+                  </button>
+                  
+                  {activeMenuId === dept.id && (
+                    <div className="absolute right-0 mt-1 w-36 bg-white border border-gray-200/60 rounded-xl shadow-xl z-10 py-1.5 animate-fadeIn">
+                      <button
+                        onClick={() => handleOpenEditModal(dept)}
+                        className="w-full text-left px-3.5 py-2 text-xs font-semibold text-gray-700 hover:bg-rose-50/50 hover:text-brand-maroon flex items-center gap-2 cursor-pointer font-sans"
+                      >
+                        <Edit2 size={13} />
+                        Edit Details
+                      </button>
+                      {isAdmin && (
+                        <button
+                          onClick={() => handleDeleteClick(dept)}
+                          className="w-full text-left px-3.5 py-2 text-xs font-semibold text-red-650 hover:bg-rose-50/50 flex items-center gap-2 cursor-pointer font-sans"
+                        >
+                          <Trash2 size={13} />
+                          Delete Dept
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
 
               <div className="grid grid-cols-3 gap-3 py-4 border-t border-b border-gray-50 mb-4">
@@ -239,24 +311,6 @@ export const DepartmentsPage = () => {
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                   {dept.status || "Active"}
                 </span>
-                {isAdmin && (
-                  <div className="flex gap-2">
-                    <button 
-                      onClick={() => handleOpenEditModal(dept)}
-                      className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer" 
-                      title="Edit"
-                    >
-                      <Edit2 size={16} />
-                    </button>
-                    <button 
-                      onClick={() => handleDeleteClick(dept)}
-                      className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer" 
-                      title="Delete"
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  </div>
-                )}
               </div>
             </div>
           ))

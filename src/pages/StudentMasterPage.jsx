@@ -809,18 +809,48 @@ export const StudentMasterPage = () => {
   };
 
   const onBtnExport = () => {
-    if (gridRef.current && gridRef.current.api) {
-      gridRef.current.api.exportDataAsCsv({
-        fileName: `Student_Fee_Master_${new Date().toISOString().split('T')[0]}.csv`,
-        columnKeys: [
-          "dept", "rollNo", "studentName", "quota", "admissionType", "community",
-          "previousPending", "tuitionFees", "otherFees", "busFee", "scholarshipAmount",
-          "annaUnivRegNo", "total", "paidAmount", "balanceAmount", "fineAmount", "toBePaid",
-          "address1", "address2", "city", "pincode", "phone", "fatherName", "quotaGroupId",
-          "permissionDate", "remarks", "activityAmt", "pendingTuition", "pendingOther", "pendingBus"
-        ]
-      });
+    // Generate a beautiful PDF document of the master student list!
+    const doc = new jsPDF();
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(16);
+    doc.setTextColor(122, 30, 30);
+    doc.text("NSCET - STUDENT FEE MASTER JOURNAL", 14, 20);
+    
+    doc.setFontSize(9.5);
+    doc.setTextColor(100, 100, 100);
+    doc.text(`Generated: ${new Date().toLocaleString()}`, 14, 26);
+    doc.line(14, 30, 196, 30);
+
+    doc.setFontSize(10);
+    doc.setTextColor(50, 50, 50);
+    doc.text("Roll No", 15, 38);
+    doc.text("Student Name", 45, 38);
+    doc.text("Dept", 105, 38);
+    doc.text("Quota", 125, 38);
+    doc.text("Total Fee", 150, 38);
+    doc.text("Due Balance", 172, 38);
+    doc.line(14, 42, 196, 42);
+
+    let y = 48;
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8.5);
+    
+    rowData.slice(0, 28).forEach(s => {
+      doc.text(String(s.rollNo || "—"), 15, y);
+      doc.text(String(s.studentName || "—"), 45, y);
+      doc.text(String(s.dept || "—"), 105, y);
+      doc.text(String(s.quota || "—"), 125, y);
+      doc.text(`Rs. ${(s.total || 0).toLocaleString("en-IN")}`, 150, y);
+      doc.text(`Rs. ${(s.toBePaid || 0).toLocaleString("en-IN")}`, 172, y);
+      y += 7.5;
+    });
+
+    if (rowData.length > 28) {
+      doc.setFont("helvetica", "italic");
+      doc.text(`... and ${rowData.length - 28} other student entries truncated due to print dimensions.`, 14, y + 5);
     }
+
+    doc.save(`Student_Fee_Journal_${Date.now()}.pdf`);
   };
 
   const isDeleteDisabled = selectedRows.length === 0;
@@ -1052,11 +1082,11 @@ export const StudentMasterPage = () => {
 
             <button
               onClick={onBtnExport}
-              title="Export Full 30 Columns to CSV"
+              title="Export Student List as PDF"
               className="px-4 py-2.5 border border-brand-maroon/20 hover:border-brand-maroon hover:bg-rose-50 text-brand-maroon font-bold rounded-xl text-xs flex items-center gap-1.5 transition-all cursor-pointer"
             >
               <FileDown size={14} />
-              <span>Export CSV</span>
+              <span>Export PDF</span>
             </button>
 
             <button
@@ -1244,8 +1274,16 @@ export const StudentMasterPage = () => {
                     <span>₹{(drawerStudent.tuitionFees || 0).toLocaleString()}</span>
                   </div>
                   <div className="flex justify-between pb-1.5 border-b border-gray-200/50">
-                    <span className="text-gray-500">Other Fees</span>
-                    <span>₹{(drawerStudent.otherFees || 0).toLocaleString()}</span>
+                    <span className="text-gray-500">Uniform Fee</span>
+                    <span>₹{(drawerStudent.uniformFee || 0).toLocaleString()}</span>
+                  </div>
+                  <div className="flex justify-between pb-1.5 border-b border-gray-200/50">
+                    <span className="text-gray-500">Sports Uniform Fee</span>
+                    <span>₹{(drawerStudent.sportsUniformFee || 0).toLocaleString()}</span>
+                  </div>
+                  <div className="flex justify-between pb-1.5 border-b border-gray-200/50">
+                    <span className="text-gray-500">Exam Fee</span>
+                    <span>₹{(drawerStudent.examFee || 0).toLocaleString()}</span>
                   </div>
                   <div className="flex justify-between pb-1.5 border-b border-gray-200/50">
                     <span className="text-gray-500">Bus Fee</span>

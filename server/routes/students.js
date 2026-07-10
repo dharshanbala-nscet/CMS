@@ -14,6 +14,10 @@ const formatStudentFees = (row) => {
   const paid = parseFloat(row.paid_amount) || 0;
   const fine = parseFloat(row.fine_amount) || 0;
   const activity = parseFloat(row.activity_amt) || 0;
+  const uniform = parseFloat(row.uniform_fee) || 0;
+  const sportsUniform = parseFloat(row.sports_uniform_fee) || 0;
+  const exam = parseFloat(row.exam_fee) || 0;
+  const studyYear = row.year_of_study || 1;
 
   let quotaGroupId = row.quota_group_id || 1;
   const quotaLower = (row.quota || "").toLowerCase().trim();
@@ -56,6 +60,10 @@ const formatStudentFees = (row) => {
     activityAmt: activity,
     paidAmount: paid,
     fineAmount: fine,
+    yearOfStudy: studyYear,
+    uniformFee: uniform,
+    sportsUniformFee: sportsUniform,
+    examFee: exam,
     total,
     balanceAmount,
     toBePaid,
@@ -76,7 +84,8 @@ router.get("/", authenticateJWT, async (req, res) => {
 
   try {
     const [rows] = await pool.query(
-      `SELECT s.*, f.previous_pending, f.tuition_fees, f.other_fees, f.bus_fee, f.scholarship_amount, f.activity_amt, f.paid_amount, f.fine_amount 
+      `SELECT s.*, f.previous_pending, f.tuition_fees, f.other_fees, f.bus_fee, f.scholarship_amount, f.activity_amt, f.paid_amount, f.fine_amount,
+              f.year_of_study, f.uniform_fee, f.sports_uniform_fee, f.exam_fee
        FROM students s 
        LEFT JOIN student_fees f ON s.roll_no = f.roll_no`
     );
@@ -102,7 +111,8 @@ router.get("/:rollNo", authenticateJWT, async (req, res) => {
 
   try {
     const [rows] = await pool.query(
-      `SELECT s.*, f.previous_pending, f.tuition_fees, f.other_fees, f.bus_fee, f.scholarship_amount, f.activity_amt, f.paid_amount, f.fine_amount 
+      `SELECT s.*, f.previous_pending, f.tuition_fees, f.other_fees, f.bus_fee, f.scholarship_amount, f.activity_amt, f.paid_amount, f.fine_amount,
+              f.year_of_study, f.uniform_fee, f.sports_uniform_fee, f.exam_fee
        FROM students s 
        LEFT JOIN student_fees f ON s.roll_no = f.roll_no 
        WHERE s.roll_no = ?`,
@@ -142,7 +152,8 @@ router.post("/", authenticateJWT, async (req, res) => {
       const {
         rollNo, dept, studentName, quota, admissionType, community, annaUnivRegNo,
         fatherName, phone, address1, address2, city, pincode, permissionDate, remarks,
-        previousPending, tuitionFees, otherFees, busFee, scholarshipAmount, activityAmt, paidAmount, fineAmount
+        previousPending, tuitionFees, otherFees, busFee, scholarshipAmount, activityAmt, paidAmount, fineAmount,
+        yearOfStudy, uniformFee, sportsUniformFee, examFee
       } = s;
 
       if (!rollNo || !dept || !studentName) {
@@ -170,11 +181,13 @@ router.post("/", authenticateJWT, async (req, res) => {
         // Update existing student fees
         await connection.query(
           `UPDATE student_fees SET 
-            previous_pending = ?, tuition_fees = ?, other_fees = ?, bus_fee = ?, scholarship_amount = ?, activity_amt = ?, paid_amount = ?, fine_amount = ? 
+            previous_pending = ?, tuition_fees = ?, other_fees = ?, bus_fee = ?, scholarship_amount = ?, activity_amt = ?, paid_amount = ?, fine_amount = ?,
+            year_of_study = ?, uniform_fee = ?, sports_uniform_fee = ?, exam_fee = ?
            WHERE roll_no = ?`,
           [
             parseFloat(previousPending) || 0, parseFloat(tuitionFees) || 0, parseFloat(otherFees) || 0, parseFloat(busFee) || 0,
             parseFloat(scholarshipAmount) || 0, parseFloat(activityAmt) || 0, parseFloat(paidAmount) || 0, parseFloat(fineAmount) || 0,
+            parseInt(yearOfStudy) || 1, parseFloat(uniformFee) || 0, parseFloat(sportsUniformFee) || 0, parseFloat(examFee) || 0,
             rollNo
           ]
         );
@@ -195,11 +208,13 @@ router.post("/", authenticateJWT, async (req, res) => {
         // Initialize student fees
         await connection.query(
           `INSERT INTO student_fees (
-            roll_no, previous_pending, tuition_fees, other_fees, bus_fee, scholarship_amount, activity_amt, paid_amount, fine_amount
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            roll_no, previous_pending, tuition_fees, other_fees, bus_fee, scholarship_amount, activity_amt, paid_amount, fine_amount,
+            year_of_study, uniform_fee, sports_uniform_fee, exam_fee
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             rollNo, parseFloat(previousPending) || 0, parseFloat(tuitionFees) || 0, parseFloat(otherFees) || 0, parseFloat(busFee) || 0,
-            parseFloat(scholarshipAmount) || 0, parseFloat(activityAmt) || 0, parseFloat(paidAmount) || 0, parseFloat(fineAmount) || 0
+            parseFloat(scholarshipAmount) || 0, parseFloat(activityAmt) || 0, parseFloat(paidAmount) || 0, parseFloat(fineAmount) || 0,
+            parseInt(yearOfStudy) || 1, parseFloat(uniformFee) || 0, parseFloat(sportsUniformFee) || 0, parseFloat(examFee) || 0
           ]
         );
       }

@@ -279,40 +279,47 @@ export const DashboardPage = () => {
     triggerToast(`Reminder alert sent successfully to ${studentName} (${rollNo}) via SMS & Email.`);
   };
 
-  const handleExportExcel = () => {
+  const handleExportCollectionsPDF = () => {
     if (livePayments.length === 0) {
       triggerToast("No collections data available to export.");
       return;
     }
+
+    const doc = new jsPDF();
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(16);
+    doc.setTextColor(122, 30, 30);
+    doc.text("NSCET - CAMPUS COLLECTIONS LEDGER", 14, 20);
     
-    // Header definition
-    const headers = ["Payment ID", "Roll No", "Student Name", "Dept", "Fee Type", "Amount", "Payment Date", "Payment Mode", "Receipt No"];
-    const csvRows = [headers.join(",")];
+    doc.setFontSize(9.5);
+    doc.setTextColor(100, 100, 100);
+    doc.text(`Generated: ${new Date().toLocaleString()}`, 14, 26);
+    doc.line(14, 30, 196, 30);
+
+    doc.setFontSize(10);
+    doc.setTextColor(50, 50, 50);
+    doc.text("Receipt No", 15, 38);
+    doc.text("Roll No", 40, 38);
+    doc.text("Student Name", 70, 38);
+    doc.text("Fee Type", 125, 38);
+    doc.text("Amount", 165, 38);
+    doc.line(14, 42, 196, 42);
+
+    let y = 48;
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
     
-    livePayments.forEach(p => {
-      const row = [
-        p.paymentId || "",
-        p.rollNo || "",
-        `"${(p.studentName || "").replace(/"/g, '""')}"`,
-        p.dept || "",
-        p.feeType || "",
-        p.amount || 0,
-        p.paymentDate || "",
-        p.paymentMode || "",
-        p.receiptNo || ""
-      ];
-      csvRows.push(row.join(","));
+    livePayments.slice(0, 25).forEach(p => {
+      doc.text(String(p.receiptNo || "—"), 15, y);
+      doc.text(String(p.rollNo || "—"), 40, y);
+      doc.text(String(p.studentName || "—"), 70, y);
+      doc.text(String(p.feeType || "—"), 125, y);
+      doc.text(`Rs. ${(p.amount || 0).toLocaleString("en-IN")}`, 165, y);
+      y += 8;
     });
 
-    const csvContent = "data:text/csv;charset=utf-8," + csvRows.join("\n");
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `Collections_Report_${new Date().toISOString().split("T")[0]}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    triggerToast("Excel/CSV collections sheet downloaded.");
+    doc.save(`Collections_Ledger_${Date.now()}.pdf`);
+    triggerToast("Collections ledger PDF downloaded.");
   };
 
   const handleExportPDF = () => {
@@ -361,8 +368,8 @@ export const DashboardPage = () => {
     else if (actionLabel === "Generate Report") {
       navigate(`/${user?.role}/reports`);
     }
-    else if (actionLabel === "Export Excel") {
-      handleExportExcel();
+    else if (actionLabel === "Export Excel" || actionLabel === "Export Collections PDF") {
+      handleExportCollectionsPDF();
     }
     else if (actionLabel === "Export PDF") {
       handleExportPDF();
@@ -696,94 +703,7 @@ export const DashboardPage = () => {
         </div>
       </div>
 
-      {/* ─── Pending Fee Students Table ─── */}
-      <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm hover:shadow-md transition-shadow">
-        <SectionHeader
-          icon={AlertTriangle}
-          title="Pending Fee Students"
-          badge={`${pendingFeeStudents.length} Students`}
-        />
-        <div className="overflow-x-auto">
-          <table className="w-full text-left">
-            <thead>
-              <tr className="border-b border-gray-100">
-                {[
-                  "Roll No",
-                  "Student Name",
-                  "Tuition Pending",
-                  "Bus Fee Pending",
-                  "Total Pending",
-                  "Due Date",
-                  "Action",
-                ].map((h) => (
-                  <th
-                    key={h}
-                    className="pb-3 pr-4 text-[10px] font-extrabold text-gray-400 uppercase tracking-widest whitespace-nowrap"
-                  >
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-50">
-              {filteredPendingStudents.map((s) => {
-                const dueDate = new Date(s.dueDate);
-                const daysLeft = Math.ceil(
-                  (dueDate - now) / (1000 * 60 * 60 * 24)
-                );
-                const isUrgent = daysLeft <= 3;
-                return (
-                  <tr
-                    key={s.id}
-                    className="group hover:bg-red-50/20 transition-colors"
-                  >
-                    <td className="py-3 pr-4 text-xs font-bold text-brand-maroon tracking-wide">
-                      {s.rollNo}
-                    </td>
-                    <td className="py-3 pr-4 text-xs font-semibold text-gray-700">
-                      {s.name}
-                    </td>
-                    <td className="py-3 pr-4 text-xs font-bold text-red-500">
-                      ₹{s.tuitionPending.toLocaleString("en-IN")}
-                    </td>
-                    <td className="py-3 pr-4 text-xs font-bold text-amber-500">
-                      {s.busPending > 0
-                        ? `₹${s.busPending.toLocaleString("en-IN")}`
-                        : "—"}
-                    </td>
-                    <td className="py-3 pr-4 text-xs font-extrabold text-red-600">
-                      ₹{s.totalPending.toLocaleString("en-IN")}
-                    </td>
-                    <td className="py-3 pr-4">
-                      <span
-                        className={`text-xs font-bold ${
-                          isUrgent ? "text-red-600" : "text-gray-500"
-                        }`}
-                      >
-                        {s.dueDate}
-                        {isUrgent && (
-                          <span className="ml-1 text-[9px] text-red-500 font-extrabold">
-                            ⚠ {daysLeft}d left
-                          </span>
-                        )}
-                      </span>
-                    </td>
-                    <td className="py-3">
-                      <button 
-                        onClick={() => sendReminderNotification(s.name, s.rollNo)}
-                        className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-brand-maroon to-brand-darkMaroon text-white text-[10px] font-bold tracking-wide rounded-lg hover:from-brand-darkMaroon hover:to-brand-darkMaroon shadow-sm hover:shadow transition-all cursor-pointer"
-                      >
-                        <Bell size={11} />
-                        Send Reminder
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
+
 
       {/* ─── Quick Actions ─── */}
       <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm hover:shadow-md transition-shadow">
@@ -811,8 +731,8 @@ export const DashboardPage = () => {
               gradient: "from-amber-500 to-amber-600",
             },
             {
-              label: "Export Excel",
-              icon: FileSpreadsheet,
+              label: "Export Collections PDF",
+              icon: FileDown,
               gradient: "from-green-500 to-green-600",
             },
             {

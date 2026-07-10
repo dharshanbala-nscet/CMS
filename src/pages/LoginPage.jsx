@@ -107,7 +107,16 @@ export const LoginPage = () => {
       </div>
 
       {/* Right Panel: Login Form (approx 55% width on desktop) */}
-      <div className="w-full lg:w-[55%] flex justify-center items-center p-8 sm:p-12 lg:p-20 bg-brand-bgNeutral">
+      <div className="w-full lg:w-[55%] flex flex-col justify-center items-center p-8 sm:p-12 lg:p-20 bg-brand-bgNeutral">
+        {/* NSCET Header Banner */}
+        <div className="mb-6 bg-white border border-gray-150 rounded-2xl p-2.5 shadow-md w-full max-w-[420px] flex justify-center">
+          <img 
+            src="/nscet-header.png" 
+            alt="NSCET Header Banner" 
+            className="w-full h-auto max-h-28 object-contain"
+          />
+        </div>
+
         <div className="w-full max-w-[420px] bg-white rounded-2xl border border-gray-100 p-8 sm:p-10 shadow-lg hover:shadow-xl transition-all duration-300">
           
           {/* Header */}

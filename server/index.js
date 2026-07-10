@@ -7,6 +7,8 @@ import studentsRouter from "./routes/students.js";
 import paymentsRouter from "./routes/payments.js";
 import departmentsRouter from "./routes/departments.js";
 import announcementsRouter from "./routes/announcements.js";
+import feeStructuresRouter from "./routes/feeStructures.js";
+import remindersRouter from "./routes/reminders.js";
 
 dotenv.config();
 
@@ -34,6 +36,8 @@ app.use("/api/students", studentsRouter);
 app.use("/api/fee-payments", paymentsRouter);
 app.use("/api/departments", departmentsRouter);
 app.use("/api/announcements", announcementsRouter);
+app.use("/api/fee-structures", feeStructuresRouter);
+app.use("/api/reminders", remindersRouter);
 
 // Global Error Handler
 app.use((err, req, res, next) => {

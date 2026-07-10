@@ -21,6 +21,10 @@ import { StudentsDirectoryPage } from "../pages/StudentsDirectoryPage";
 import { AdminProfilePage } from "../pages/AdminProfilePage";
 import { PrincipalProfilePage } from "../pages/PrincipalProfilePage";
 import { PaymentHistoryPage } from "../pages/PaymentHistoryPage";
+import { FeeStructuresPage } from "../pages/FeeStructuresPage";
+import { StudentLedgerPage } from "../pages/StudentLedgerPage";
+import { DeptDuesPage } from "../pages/DeptDuesPage";
+import { RemindersPage } from "../pages/RemindersPage";
 
 // Protected Route wrapper component
 const ProtectedRoute = ({ allowedRoles }) => {
@@ -117,6 +121,17 @@ export const AppRoutes = () => {
                     subTitle="Global student transaction registry"
                   >
                     <PaymentHistoryPage readOnly={true} />
+                  </DashboardLayout>
+                }
+              />
+              <Route
+                path="reminders"
+                element={
+                  <DashboardLayout
+                    pageTitle="Send Reminders"
+                    subTitle="Post due balance notifications to student portals"
+                  >
+                    <RemindersPage />
                   </DashboardLayout>
                 }
               />
@@ -308,6 +323,50 @@ export const AppRoutes = () => {
                     subTitle="Tuition invoices, templates, and balance sheets"
                   >
                     <FeesPage />
+                  </DashboardLayout>
+                }
+              />
+              <Route
+                path="fee-structures"
+                element={
+                  <DashboardLayout
+                    pageTitle="Fee Structures"
+                    subTitle="Define standard courses template fees"
+                  >
+                    <FeeStructuresPage />
+                  </DashboardLayout>
+                }
+              />
+              <Route
+                path="student-ledger"
+                element={
+                  <DashboardLayout
+                    pageTitle="Student Ledger"
+                    subTitle="Detailed individual student transaction history"
+                  >
+                    <StudentLedgerPage />
+                  </DashboardLayout>
+                }
+              />
+              <Route
+                path="dept-dues"
+                element={
+                  <DashboardLayout
+                    pageTitle="Department Dues"
+                    subTitle="Department-wise pending dues summary list"
+                  >
+                    <DeptDuesPage />
+                  </DashboardLayout>
+                }
+              />
+              <Route
+                path="reminders"
+                element={
+                  <DashboardLayout
+                    pageTitle="Send Reminders"
+                    subTitle="Post due balance notifications to student portals"
+                  >
+                    <RemindersPage />
                   </DashboardLayout>
                 }
               />
